@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đa đường: giao thoa và ISI</title>
+<link rel="stylesheet" href="style.css">
+<style>#gD { cursor: crosshair; }</style>
+</head>
+<body>
+<main>
+<h1>Đa đường: giao thoa và nhiễu liên ký hiệu</h1>
+<p class="sub">Máy thu nhận tổng của sóng đi thẳng và sóng phản xạ đến muộn hơn. Lệch vài cm gây giao thoa, lệch vài chục mét gây ISI.</p>
+<div class="controls" id="controls"></div>
+
+<section class="panel">
+  <h2>Giao thoa: hiệu đường đi so với bước sóng</h2>
+  <div class="stats" id="s1"></div>
+  <p id="say1"></p>
+  <div class="cols">
+    <div>
+      <svg id="gW" viewBox="0 0 520 320" role="img" aria-label="Hai sóng thành phần và sóng tổng"></svg>
+      <div class="legend"><span><i style="background:var(--c1)"></i>Đường thẳng</span><span><i style="background:var(--c2)"></i>Phản xạ</span><span><i style="background:var(--c3)"></i>Tổng máy thu nhận</span></div>
+    </div>
+    <div>
+      <svg id="gD" viewBox="0 0 520 320" role="img" aria-label="Độ mạnh tín hiệu theo hiệu đường đi"></svg>
+      <p class="sub">Độ mạnh so với khi chỉ có đường thẳng. Bấm để đặt hiệu đường đi.</p>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>ISI: tiếng vọng của symbol trước đè lên symbol sau</h2>
+  <div class="stats" id="s2"></div>
+  <div class="scroll"><svg id="gI" viewBox="0 0 1080 170" role="img" aria-label="Các symbol đi thẳng và bản sao trễ"></svg></div>
+  <div class="legend"><span><i style="background:var(--c1)"></i>Đường thẳng</span><span><i style="background:var(--c2)"></i>Bản sao trễ</span><span><i style="background:var(--bad)"></i>Đoạn bị symbol trước đè lên</span></div>
+</section>
+
+<section class="panel note">
+  <h2>Điều cần nhớ</h2>
+  <ul>
+    <li>Hiệu đường đi bằng số nguyên lần λ thì cộng, dư thêm nửa λ thì triệt. Ở 2,4 GHz, từ đỉnh tới hố chỉ 6,25 cm.</li>
+    <li>Tỉ lệ chồng lấn = τ/T<sub>s</sub>. Tăng gấp đôi tốc độ symbol thì ISI nặng gấp đôi.</li>
+    <li>Tăng công suất không chữa được ISI, vì tiếng vọng cũng mạnh lên theo cùng tỉ lệ.</li>
+  </ul>
+</section>
+</main>
+<script src="chung.js"></script>
+<script>
+const state = { f: 2.4, dd: 18.75, a: .8, ex: 60, Ts: 800 };
+
+// Biên độ tổng so với đường thẳng: |1 + a·e^(−jΔφ)|
+const gain = (dd, lam, a) => Math.hypot(1 + a * Math.cos(2 * Math.PI * dd / lam), a * Math.sin(2 * Math.PI * dd / lam));
+const db = v => 20 * Math.log10(Math.max(v, 1e-3));
+const gx = d => 48 + d / 50 * 460, gy = v => 80 - v * 7;      // trục từ +6 dB tới −30 dB
+
+function drawInterference() {
+  const { f, dd, a } = state, lam = 30 / f, ratio = dd / lam, g = gain(dd, lam, a);
+  const near = Math.abs(ratio - Math.round(ratio)), G = db(g);
+  $('s1').innerHTML = stats([['Bước sóng λ', num(lam, 2) + ' cm'], ['Hiệu đường đi', num(ratio, 2) + ' λ'], ['Lệch pha', num(360 * (ratio % 1), 0) + '°'], ['So với chỉ đường thẳng', (G > 0 ? '+' : '') + num(G, 1) + ' dB']]);
+  $('say1').textContent = near < .02 ? 'Lệch số nguyên lần λ: hai sóng cùng pha, cộng nhau, tín hiệu mạnh lên.'
+    : near > .48 ? 'Dư nửa λ: hai sóng ngược pha, triệt nhau, tín hiệu rơi vào hố.'
+    : g > 1 ? 'Lệch pha một phần, tín hiệu vẫn mạnh hơn khi chỉ có đường thẳng.' : 'Lệch pha một phần, tín hiệu yếu hơn khi chỉ có đường thẳng.';
+
+  const wave = (fn, y) => Array.from({ length: 301 }, (_, k) => [10 + k * 500 / 300, y - 45 * fn(k / 100)]);
+  const s1 = t => Math.cos(2 * Math.PI * t), s2 = t => a * Math.cos(2 * Math.PI * (t - ratio));
+  $('gW').innerHTML = line(10, 60, 510, 60, 'stroke="var(--axis)"') + line(10, 210, 510, 210, 'stroke="var(--axis)"')
+    + curve(wave(s1, 60), '--c1') + curve(wave(s2, 60), '--c2') + curve(wave(t => s1(t) + s2(t), 210), '--c3', 3) + text(510, 316, 'thời gian →', 'text-anchor="end"');
+
+  let h = '';
+  for (const v of [0, -10, -20, -30]) h += line(48, gy(v), 508, gy(v), `stroke="var(${v ? '--grid' : '--axis'})"`) + text(42, gy(v) + 5, num(v, 0), 'text-anchor="end"');
+  for (const d of [0, 10, 20, 30, 40, 50]) h += text(gx(d), 312, d, 'text-anchor="middle"');
+  h += text(4, 20, 'dB') + text(508, 284, 'hiệu đường đi (cm)', 'text-anchor="end"');
+  h += curve(Array.from({ length: 501 }, (_, k) => [gx(k / 10), gy(Math.max(-30, db(gain(k / 10, lam, a))))]), '--c3');
+  h += line(gx(dd), 28, gx(dd), 292, 'stroke="var(--ink)"') + `<circle cx="${gx(dd)}" cy="${gy(Math.max(-30, G))}" r="6" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/>`;
+  $('gD').innerHTML = h;
+}
+
+function drawIsi() {
+  const { ex, Ts } = state, tau = ex / 0.3, W = 2400, X = t => 100 + t * 970 / W;   // ns
+  const box = (t0, t1, y, c, label, op = .3) => {
+    const a = X(t0), b = X(Math.min(t1, W));
+    return b - a < 1 ? '' : `<rect x="${a}" y="${y}" width="${Math.max(1, b - a - 2)}" height="44" rx="4" fill="var(${c})" opacity="${op}"/>` + (label && b - a > 30 ? text((a + b) / 2, y + 28, label, 'class="v" text-anchor="middle"') : '');
+  };
+  let h = text(4, 40, 'Đi thẳng', 'class="v"') + text(4, 108, 'Phản xạ', 'class="v"');
+  for (let k = 0; k * Ts < W; k++) {
+    h += box(k * Ts, (k + 1) * Ts, 12, '--c1', 'S' + (k + 1)) + box(k * Ts + tau, (k + 1) * Ts + tau, 80, '--c2', 'S' + (k + 1));
+    if (k) h += box(k * Ts, k * Ts + Math.min(tau, Ts), 12, '--bad', '', .75);
+  }
+  if (tau > 0) h += line(X(0), 68, X(tau), 68, 'stroke="var(--ink)" stroke-width="2"') + text(X(tau) + 8, 73, `τ = ${num(tau, 0)} ns`, 'class="v"');
+  for (let t = 0; t <= W; t += 400) h += text(X(t), 146, t, `text-anchor="${t === W ? 'end' : 'middle'}"`);
+  $('gI').innerHTML = h + text(1076, 166, 'ns', 'text-anchor="end"');
+  $('s2').innerHTML = stats([['Độ trễ τ = Δd/c', num(tau, 0) + ' ns'], ['Tỉ lệ chồng lấn τ/T<sub>s</sub>', num(100 * tau / Ts, 0) + '%'], ['Băng thông kết hợp ≈ 1/τ', tau ? num(1000 / tau, 1) + ' MHz' : 'rất lớn']]);
+}
+const sync = controls(state, [
+  { k: 'f', label: 'Tần số', options: [[.9, '900 MHz'], [2.4, '2,4 GHz'], [5, '5 GHz']] },
+  { k: 'dd', label: 'Hiệu đường đi', min: 0, max: 50, step: .25, fmt: v => num(v, 2) + ' cm' },
+  { k: 'a', label: 'Độ mạnh sóng phản xạ', min: 0, max: .95, step: .05, fmt: v => num(v, 2) },
+  { k: 'ex', label: 'ISI: vọng đi xa hơn', min: 0, max: 150, step: 5, fmt: v => v + ' m' },
+  { k: 'Ts', label: 'ISI: một symbol dài', min: 100, max: 1600, step: 50, fmt: v => v + ' ns' }
+], () => { drawInterference(); drawIsi(); }, [
+  ['Bài 6.1a: 25 cm', { f: 2.4, dd: 25 }], ['Bài 6.1b: 18,75 cm', { f: 2.4, dd: 18.75 }],
+  ['Bài 6.2: 800 ns', { ex: 60, Ts: 800 }], ['Bài 6.2: 400 ns', { ex: 60, Ts: 400 }]
+]);
+$('gD').onclick = e => { state.dd = Math.max(0, Math.min(50, Math.round((toView($('gD'), e).x - 48) / 460 * 200) / 4)); sync(); };
+</script>
+</body>
+</html>

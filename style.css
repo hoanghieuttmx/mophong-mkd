@@ -1,0 +1,65 @@
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2;
+  --c1: #257de0; --c2: #f47230; --c3: #00b894; --bad: #dc3c3d;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c;
+    --grid: #303030; --axis: #474747;
+    --c1: #338ced; --c2: #e76624; --c3: #00a888; --bad: #dc3c3d;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 32px; }
+h1 { font-size: 26px; line-height: 1.25; margin: 0 0 4px; }
+h2 { font-size: 17px; margin: 0 0 4px; }
+p { margin: 0 0 8px; }
+a { color: inherit; }
+.sub { color: var(--ink2); font-size: 14px; }
+
+/* Điều hướng, do chung.js chèn vào */
+.top { border-bottom: 1px solid var(--grid); background: var(--surface); }
+.top div, .bottom { max-width: 1120px; margin: 0 auto; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between; font-size: 14px; }
+.bottom { padding-bottom: 48px; font-size: 15px; }
+
+/* Điều khiển */
+.controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; margin: 20px 0; }
+.controls label { display: block; font-size: 14px; color: var(--ink2); }
+.controls output { color: var(--ink); font-weight: 600; }
+.controls .range { flex: 1 1 190px; max-width: 320px; }
+.presets { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; color: var(--ink2); }
+select, button, input[type=text] { font: inherit; font-size: 15px; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 6px 10px; min-height: 38px; }
+button { cursor: pointer; }
+input[type=range] { display: block; width: 100%; height: 38px; margin: 0; accent-color: var(--c1); }
+
+/* Khung nội dung */
+.panel { background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; padding: 16px; min-width: 0; margin-bottom: 16px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; align-items: start; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 8px; }
+.stats span { display: block; font-size: 14px; color: var(--ink2); }
+.stats strong { font-size: 22px; line-height: 1.3; }
+.math { font-family: Cambria, "Times New Roman", serif; font-size: 18px; overflow-x: auto; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--ink2); margin-top: 8px; }
+.legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; }
+.note ul { margin: 4px 0 0; padding-left: 20px; }
+.note li { margin-bottom: 4px; }
+
+svg { display: block; width: 100%; height: auto; }
+svg text { fill: var(--ink2); font-size: 14px; }
+svg text.v { fill: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+svg text.mono { font-family: Consolas, monospace; }
+.scroll { overflow-x: auto; }
+.scroll > svg { min-width: 760px; }
+
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--grid); }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--ink2); font-weight: 400; }
+tr.on { background: var(--grid); font-weight: 600; }
+summary { cursor: pointer; font-size: 14px; color: var(--ink2); }
+
+@media (max-width: 800px) { .cols { grid-template-columns: minmax(0, 1fr); } }

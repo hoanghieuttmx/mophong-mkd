@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OFDM: trực giao và tiền tố vòng</title>
+<link rel="stylesheet" href="style.css">
+<style>@media (min-width: 801px) { .side { grid-template-columns: 340px minmax(0, 1fr); } }</style>
+</head>
+<body>
+<main>
+<h1>OFDM: trực giao và tiền tố vòng</h1>
+<p class="sub">Hai ý làm nên OFDM: phổ các sóng con chồng nhau mà không nhiễu, và phần đệm đầu symbol nuốt mất tiếng vọng.</p>
+<div class="controls" id="controls"></div>
+
+<section class="panel">
+  <h2>Trực giao: đỉnh của sóng này rơi vào điểm không của sóng khác</h2>
+  <div class="stats" id="s1"></div>
+  <p id="say1"></p>
+  <div class="scroll"><svg id="gF" viewBox="0 0 1080 290" role="img" aria-label="Phổ của năm sóng mang con"></svg></div>
+  <div class="legend"><span><i style="background:var(--c1)"></i>Sóng con đang đọc</span><span><i style="background:var(--axis)"></i>Các sóng con khác</span><span><i style="background:var(--c2)"></i>Giá trị của sóng khác tại điểm đọc</span></div>
+</section>
+
+<section class="panel">
+  <h2>Tiền tố vòng: bản sao trễ có lọt vào cửa sổ FFT không</h2>
+  <div class="stats" id="s2"></div>
+  <p id="say2"></p>
+  <div class="scroll"><svg id="gT" viewBox="0 0 1080 175" role="img" aria-label="Hai symbol OFDM, bản sao trễ và cửa sổ FFT"></svg></div>
+  <div class="cols side" style="margin-top:16px">
+    <div>
+      <h2>Chòm sao thu được</h2>
+      <svg id="gC" viewBox="0 0 400 400" role="img" aria-label="Chòm sao QPSK sau cân bằng"></svg>
+    </div>
+    <p class="sub">Chòm sao này là kết quả chạy mô phỏng cả đường truyền: 64 sóng mang con QPSK trên kênh 20 MHz, qua IFFT, thêm phần đệm, cộng bản sao trễ có biên độ 0,6, rồi FFT và cân bằng mỗi sóng con bằng một phép nhân. Không thêm nhiễu, nên mọi chỗ nhoè đều do đa đường.</p>
+  </div>
+</section>
+
+<section class="panel note">
+  <h2>Điều cần nhớ</h2>
+  <ul>
+    <li>Điều kiện trực giao: Δf = 1/T. Vì vậy OFDM rất nhạy với lệch tần số.</li>
+    <li>CP chép phần đuôi symbol lên đầu. Tiếng vọng trễ không quá CP thì phần bị đè nằm trọn trong CP và bị bỏ đi.</li>
+    <li>Để khoảng trống thay vì chép đuôi: hết ISI nhưng mất trực giao, chòm sao vẫn nhoè.</li>
+    <li>Giá phải trả là hiệu suất T/(T + CP). WiFi 802.11a: 3,2/4 = 80%.</li>
+  </ul>
+</section>
+</main>
+<script src="chung.js"></script>
+<script>
+const T = 3.2, FS = 20, NC = 64;         // µs, MHz, số sóng mang con (802.11a)
+const state = { sp: 1, off: 0, cp: .8, kind: 'cp', tau: .5 };
+const sinc = x => Math.abs(x) < 1e-9 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x);
+
+/* ---------- Trực giao ---------- */
+function drawSpectrum() {
+  const { sp, off } = state, at = off / 100 * sp, ks = [-2, -1, 0, 1, 2];
+  const X = f => 540 + f * 120, Y = v => 215 - 190 * v;
+  const spec = k => Array.from({ length: 501 }, (_, i) => { const f = -4.2 + i * 8.4 / 500; return [X(f), Y(sinc(f - k * sp))]; });
+  let h = line(36, Y(0), 1044, Y(0), 'stroke="var(--axis)"');
+  for (const k of ks) if (k) h += curve(spec(k), '--axis');
+  h += curve(spec(0), '--c1', 3) + line(X(at), 20, X(at), 262, 'stroke="var(--ink)" stroke-dasharray="6 4"') + text(X(at) + 8, 280, 'điểm đọc');
+  let ici = 0;
+  for (const k of ks) if (k) {
+    const v = sinc(at - k * sp);
+    ici += v * v;
+    h += `<circle cx="${X(at)}" cy="${Y(v)}" r="5" fill="var(--c2)" stroke="var(--surface)" stroke-width="2"/>`;
+  }
+  const s = sinc(at);
+  $('gF').innerHTML = h + `<circle cx="${X(at)}" cy="${Y(s)}" r="6" fill="var(--c1)" stroke="var(--surface)" stroke-width="2"/>`;
+  const clean = ici < 1e-9;
+  $('s1').innerHTML = stats([['Khoảng cách Δf', num(sp, 2) + '/T'], ['Tín hiệu tại điểm đọc', num(s, 2)], ['Nhiễu so với tín hiệu', clean ? 'không có' : num(10 * Math.log10(ici / (s * s)), 1) + ' dB']]);
+  $('say1').textContent = clean ? 'Tại điểm đọc, mọi sóng con khác đều đúng bằng 0. Phổ chồng nhau nhưng không gây nhiễu.'
+    : off ? 'Máy thu đọc lệch tần số nên không còn trúng điểm không: các sóng con nhiễu lẫn nhau (ICI).'
+    : 'Khoảng cách không phải bội nguyên của 1/T nên đỉnh không trùng điểm không: mất trực giao.';
+}
+
+/* ---------- Một đường truyền OFDM đầy đủ ---------- */
+// sg = +1: IDFT (chưa chia N), sg = −1: DFT
+function dft(re, im, sg) {
+  const n = re.length, R = new Array(n).fill(0), I = new Array(n).fill(0);
+  for (let k = 0; k < n; k++) for (let m = 0; m < n; m++) {
+    const a = sg * 2 * Math.PI * (k * m % n) / n, c = Math.cos(a), s = Math.sin(a);
+    R[k] += re[m] * c - im[m] * s;
+    I[k] += re[m] * s + im[m] * c;
+  }
+  return [R, I];
+}
+function ofdmLink(cpUs, kind, tauUs) {
+  const g = Math.round(cpUs * FS), d = Math.round(tauUs * FS), rng = random(5), count = 5, sent = [], xr = [], xi = [];
+  const bits = () => Array.from({ length: NC }, () => rng.u() < .5 ? -1 : 1);
+  for (let s = 0; s < count; s++) {
+    sent.push([bits(), bits()]);
+    const [r, i] = dft(...sent[s], 1).map(v => v.map(x => x / NC));
+    for (let n = NC - g; n < NC; n++) { xr.push(kind === 'cp' ? r[n] : 0); xi.push(kind === 'cp' ? i[n] : 0); }
+    xr.push(...r); xi.push(...i);
+  }
+  const channel = x => x.map((v, n) => v + (n >= d ? .6 * x[n - d] : 0)), yr = channel(xr), yi = channel(xi), out = [];
+  for (let s = 1; s < count; s++) {         // bỏ symbol đầu vì chưa có symbol trước đè lên
+    const p = s * (NC + g) + g, [R, I] = dft(yr.slice(p, p + NC), yi.slice(p, p + NC), -1), [a, b] = sent[s];
+    for (let k = 0; k < NC; k++) {          // cân bằng: chia cho H[k] = 1 + 0,6·e^(−j2πkd/N)
+      const w = -2 * Math.PI * k * d / NC, hr = 1 + .6 * Math.cos(w), hi = .6 * Math.sin(w), m = hr * hr + hi * hi;
+      const zr = (R[k] * hr + I[k] * hi) / m, zi = (I[k] * hr - R[k] * hi) / m;
+      out.push({ zr, zi, ok: zr * a[k] > 0 && zi * b[k] > 0, e: (zr - a[k]) ** 2 + (zi - b[k]) ** 2 });
+    }
+  }
+  return out;
+}
+
+function drawCp() {
+  const { cp, kind, tau } = state, X = t => 110 + t * 85, len = cp + T, win = len + cp, blank = kind !== 'cp';
+  const rect = (a, b, y, c, op) => b - a < 1e-9 ? '' : `<rect x="${X(a)}" y="${y}" width="${X(b) - X(a) - 1}" height="44" fill="var(${c})" opacity="${op}"/>`;
+  const sym = (t0, y, c, n) => rect(t0, t0 + cp, y, c, blank ? .08 : .6) + rect(t0 + cp, t0 + len, y, c, .3)
+    + text(X(t0 + cp + T / 2), y + 28, 'Symbol ' + n, 'class="v" text-anchor="middle"') + (cp >= .6 ? text(X(t0 + cp / 2), y + 28, blank ? 'trống' : 'CP', 'class="v" text-anchor="middle"') : '');
+  let h = text(4, 48, 'Đi thẳng', 'class="v"') + text(4, 108, 'Bản sao trễ', 'class="v"');
+  h += sym(0, 20, '--c1', 1) + sym(len, 20, '--c1', 2) + sym(tau, 80, '--c2', 1) + sym(len + tau, 80, '--c2', 2) + rect(win, len + tau, 80, '--bad', .85);
+  h += `<rect x="${X(win)}" y="12" width="${X(win + T) - X(win)}" height="120" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 4"/>` + text(X(win), 154, 'cửa sổ FFT của symbol 2');
+  $('gT').innerHTML = h;
+
+  const res = ofdmLink(cp, kind, tau), wrong = res.filter(p => !p.ok).length / res.length;
+  const evm = Math.sqrt(res.reduce((s, p) => s + p.e, 0) / res.length / 2) * 100, C = 200, S = 80;
+  let good = '', bad = '';
+  for (const p of res) {
+    const at = (C + S * p.zr).toFixed(1) + ' ' + (C - S * p.zi).toFixed(1);
+    if (p.ok) good += `M${at}h0`; else bad += `M${at}m-4 -4l8 8m0 -8l-8 8`;
+  }
+  $('gC').innerHTML = line(0, C, 400, C, 'stroke="var(--axis)"') + line(C, 0, C, 400, 'stroke="var(--axis)"')
+    + `<path d="${good}" stroke="var(--c1)" stroke-width="7" stroke-linecap="round" opacity=".5"/><path d="${bad}" stroke="var(--bad)" stroke-width="2" fill="none"/>`;
+  $('s2').innerHTML = stats([['Quãng vọng tối đa', num(cp * 300, 0) + ' m'], ['Hiệu suất thời gian', num(100 * T / len, 0) + '%'], ['Độ nhoè chòm sao (EVM)', num(evm, 0) + '%'], ['Symbol sai', num(100 * wrong, 1) + '%']]);
+  $('say2').textContent = tau > cp + 1e-9
+    ? `Trễ ${num(tau, 2)} µs dài hơn phần đệm ${num(cp, 1)} µs: đuôi symbol 1 (đỏ) lọt vào cửa sổ của symbol 2, gây ISI.`
+    : blank && tau > 0 ? 'Không có ISI, nhưng bản sao trễ mang một khoảng trống vào cửa sổ FFT nên mất trực giao.'
+    : 'Cửa sổ FFT chỉ chứa symbol 2 ở cả hai đường. Bản sao trễ chỉ làm mỗi sóng con đổi biên độ và pha, sửa bằng một phép nhân.';
+}
+controls(state, [
+  { k: 'sp', label: 'Khoảng cách Δf', min: .5, max: 2, step: .05, fmt: v => num(v, 2) + '/T' },
+  { k: 'off', label: 'Lệch tần số', min: 0, max: 50, fmt: v => v + '% Δf' },
+  { k: 'cp', label: 'Độ dài phần đệm', options: [[0, 'Không có'], [.4, '0,4 µs'], [.8, '0,8 µs'], [1.6, '1,6 µs']] },
+  { k: 'kind', label: 'Nội dung phần đệm', options: [['cp', 'Chép đuôi (CP)'], ['zero', 'Để trống']] },
+  { k: 'tau', label: 'Trễ của bản sao', min: 0, max: 1.6, step: .05, fmt: v => num(v, 2) + ' µs' }
+], () => { drawSpectrum(); drawCp(); }, [
+  ['Bài 8.1: CP 0,8 µs', { sp: 1, off: 0, cp: .8, kind: 'cp', tau: .8 }],
+  ['Bài 8.4: trễ 150 ns', { cp: .8, kind: 'cp', tau: .15 }],
+  ['Bỏ CP', { cp: 0, kind: 'cp', tau: .5 }],
+  ['Để trống thay CP', { cp: .8, kind: 'zero', tau: .5 }],
+  ['Lệch tần số 20%', { sp: 1, off: 20 }]
+]);
+</script>
+</body>
+</html>

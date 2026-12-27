@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CDMA: mã hoá và giải mã</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.code { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.code b { width: 60px; }
+.code button { width: 44px; padding: 6px 0; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<main>
+<h1>CDMA: hai người phát cùng lúc, cùng tần số</h1>
+<p class="sub">Bit 1 thì phát nguyên mã, bit 0 thì phát mã đảo dấu. Máy thu nhân tổng nhận được với mã của từng người rồi cộng lại.</p>
+<div class="controls" id="controls"></div>
+
+<div class="cols">
+  <section class="panel">
+    <h2>Mã của hai người</h2>
+    <p class="sub">Bấm vào chip để đổi dấu.</p>
+    <div class="code" id="codeA"></div>
+    <div class="code" id="codeB"></div>
+    <p id="ortho" style="margin:0"></p>
+  </section>
+  <section class="panel">
+    <h2>Kết quả giải mã</h2>
+    <table><thead><tr><th>Người</th><th>Đã gửi</th><th>D</th><th>Giải ra</th><th></th></tr></thead><tbody id="res"></tbody></table>
+  </section>
+</div>
+
+<section class="panel">
+  <h2>Từng chip một</h2>
+  <div class="scroll"><svg id="g" viewBox="0 0 1080 480" role="img" aria-label="Giá trị từng chip khi phát, khi cộng và khi giải mã"></svg></div>
+</section>
+
+<section class="panel note">
+  <h2>Điều cần nhớ</h2>
+  <ul>
+    <li>D = Σ s·c. D &gt; 0 là bit 1, D &lt; 0 là bit 0, D = 0 là người đó không phát. Khi không nhiễu, |D| bằng số chip.</li>
+    <li>Tách được vì hai mã trực giao: Σ c<sub>A</sub>·c<sub>B</sub> = 0, nên phần của người kia cộng lại bằng 0.</li>
+    <li>Khi mã lệch đồng bộ, phần của người kia có thể khác 0. Người ở gần quá mạnh sẽ lấn át người ở xa, nên phải điều khiển công suất.</li>
+  </ul>
+</section>
+</main>
+<script src="chung.js"></script>
+<script>
+const state = { a: 0, b: 1, pow: 1, sh: 0, cA: [1, -1, -1, 1, -1, 1], cB: [1, 1, -1, -1, 1, 1] };
+const sign = v => (v > 0 ? '+' : '') + num(v, 0), dot = (x, y) => x.reduce((s, v, k) => s + v * y[k], 0);
+const level = bit => bit === 2 ? 0 : bit ? 1 : -1;       // 2 nghĩa là không phát
+
+function compute(s) {
+  const n = s.cA.length, cB = s.cB.map((_, k) => s.cB[(k - s.sh + n) % n]);     // mã B đến trễ sh chip
+  const txA = s.cA.map(c => c * level(s.a)), txB = cB.map(c => c * level(s.b) * s.pow), sum = txA.map((v, k) => v + txB[k]);
+  return { txA, txB, sum, pA: sum.map((v, k) => v * s.cA[k]), pB: sum.map((v, k) => v * cB[k]), DA: dot(sum, s.cA), DB: dot(sum, cB), corr: dot(s.cA, cB) };
+}
+
+function render() {
+  const r = compute(state), names = ['bit 0', 'bit 1', 'không phát'];
+  for (const u of ['A', 'B']) $('code' + u).innerHTML = `<b>Mã ${u}</b>` + state['c' + u].map((c, k) => `<button type="button" data-u="${u}" data-i="${k}" aria-label="Chip ${k + 1} của ${u}: ${sign(c)}">${sign(c)}</button>`).join('');
+  $('ortho').innerHTML = `Σ c<sub>A</sub>·c<sub>B</sub>${state.sh ? ` (B lệch ${state.sh} chip)` : ''} = <b>${num(r.corr, 0)}</b>: ${r.corr ? 'không trực giao, hai người nhiễu lẫn nhau.' : 'trực giao.'}`;
+  $('res').innerHTML = [['A', state.a, r.DA], ['B', state.b, r.DB]].map(([u, bit, D]) => {
+    const got = D > 0 ? 1 : D < 0 ? 0 : 2;
+    return `<tr><td>${u}</td><td>${names[bit]}</td><td>${sign(D)}</td><td>${names[got]}</td><td>${got === bit ? 'đúng' : '<b style="color:var(--bad)">× sai</b>'}</td></tr>`;
+  }).join('');
+
+  const X0 = 130, W = 128, m = 1 + state.pow, rows = [['A phát', r.txA, '--c1'], ['B phát', r.txB, '--c2'], ['Tổng s', r.sum, '--c3'], ['s × mã A', r.pA, '--c1', r.DA], ['s × mã B', r.pB, '--c2', r.DB]];
+  let h = '';
+  for (let k = 0; k <= 6; k++) h += line(X0 + k * W, 4, X0 + k * W, 476, 'stroke="var(--grid)"');
+  rows.forEach(([name, v, c, D], j) => {
+    const y = 48 + j * 96, top = q => y - 24 * q / m;
+    h += line(X0, y, X0 + 6 * W, y, 'stroke="var(--axis)"') + text(4, y + 5, name, 'class="v"');
+    let d = '';
+    v.forEach((q, k) => {
+      const x = X0 + k * W;
+      h += `<rect x="${x}" y="${Math.min(y, top(q))}" width="${W}" height="${Math.abs(top(q) - y)}" fill="var(${c})" opacity=".25"/>`;
+      h += text(x + W / 2, q < 0 ? top(q) + 17 : top(q) - 6, sign(q), 'class="v" text-anchor="middle"');
+      d += `${k ? 'V' : `M${x} `}${top(q)}H${x + W}`;
+    });
+    h += `<path d="${d}" fill="none" stroke="var(${c})" stroke-width="2"/>`;
+    if (D !== undefined) h += text(X0 + 6 * W + 14, y - 4, 'cộng lại') + text(X0 + 6 * W + 14, y + 18, 'D = ' + sign(D), 'class="v" style="font-size:18px"');
+  });
+  $('g').innerHTML = h;
+}
+const bits = [[1, 'bit 1'], [0, 'bit 0'], [2, 'không phát']], codes = { cA: [1, -1, -1, 1, -1, 1], cB: [1, 1, -1, -1, 1, 1] };
+controls(state, [
+  { k: 'a', label: 'A gửi', options: bits },
+  { k: 'b', label: 'B gửi', options: bits },
+  { k: 'pow', label: 'B mạnh gấp', min: 1, max: 6, fmt: v => v + ' lần' },
+  { k: 'sh', label: 'B lệch đồng bộ', min: 0, max: 5, fmt: v => v + ' chip' }
+], render, [
+  ['Bài 9.1b: A gửi 0, B gửi 1', { a: 0, b: 1, pow: 1, sh: 0, ...codes }],
+  ['Cả hai gửi 1', { a: 1, b: 1, pow: 1, sh: 0, ...codes }],
+  ['A không phát', { a: 2, b: 1, pow: 1, sh: 0, ...codes }],
+  ['Gần–xa: B mạnh gấp 3, lệch 3 chip', { a: 1, b: 1, pow: 3, sh: 3, ...codes }]
+]);
+document.querySelector('main').addEventListener('click', e => {
+  const b = e.target.closest('[data-u]');
+  if (!b) return;
+  const { u, i } = b.dataset;
+  state['c' + u] = state['c' + u].map((c, k) => k === +i ? -c : c);
+  render();
+  document.querySelector(`[data-u="${u}"][data-i="${i}"]`).focus();
+});
+</script>
+</body>
+</html>

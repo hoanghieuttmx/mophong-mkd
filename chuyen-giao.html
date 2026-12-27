@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chuyển giao và ping-pong</title>
+<link rel="stylesheet" href="style.css">
+<style>#g { cursor: crosshair; } #tip { min-height: 21px; }</style>
+</head>
+<body>
+<main>
+<h1>Chuyển giao: vì sao có ping-pong</h1>
+<p class="sub">Máy đi từ trạm A sang trạm B. Hai tín hiệu dao động do che khuất, nên ở vùng giữa chúng vượt qua lại nhau nhiều lần.</p>
+<div class="controls" id="controls"><button type="button" id="again">Đường đi khác</button></div>
+
+<section class="panel">
+  <div class="stats" id="st"></div>
+  <p id="say"></p>
+  <div class="scroll"><svg id="g" viewBox="0 0 1080 400" role="img" aria-label="Cường độ tín hiệu A và B theo vị trí, và trạm đang phục vụ"></svg></div>
+  <p class="sub" id="tip"></p>
+  <div class="legend"><span><i style="background:var(--c1)"></i>Trạm A</span><span><i style="background:var(--c2)"></i>Trạm B</span><span>Vạch đứng: một lần chuyển giao</span></div>
+</section>
+
+<section class="panel">
+  <h2>Bốn quy tắc trên cùng một đường đi</h2>
+  <table><thead><tr><th>Quy tắc</th><th>Điều kiện chuyển sang trạm mới</th><th>Số lần chuyển</th><th>Yếu nhất</th></tr></thead><tbody id="tbl"></tbody></table>
+</section>
+
+<section class="panel note">
+  <h2>Điều cần nhớ</h2>
+  <ul>
+    <li>Ping-pong là chuyển qua lại liên tục ở rìa ô, tốn báo hiệu và dễ rớt cuộc gọi.</li>
+    <li>Biên trễ H đòi trạm mới mạnh hơn trạm cũ H dB ở cả hai chiều, nên chênh lệch dao động nhỏ hơn H không gây chuyển giao.</li>
+    <li>H quá lớn, hoặc ngưỡng quá thấp, thì chuyển muộn: máy bám trạm cũ khi tín hiệu đã yếu và có thể rớt cuộc gọi.</li>
+  </ul>
+</section>
+</main>
+<script src="chung.js"></script>
+<script>
+const state = { rule: 'rel', H: 5, Th: -95, sig: 3, seed: 4 };
+const L = 2000, STEP = 5, X = x => 60 + x / L * 1010, Y = s => 20 + (-50 - s) * 4.5;    // −50 dBm ở trên, −120 dBm ở dưới
+const RULES = {
+  rel: ['Tín hiệu tương đối', 'mới > cũ', (o, w) => w > o],
+  th: ['Có ngưỡng', 'cũ < Th và mới > cũ', (o, w, s) => o < s.Th && w > o],
+  hys: ['Có biên trễ', 'mới > cũ + H', (o, w, s) => w > o + s.H],
+  both: ['Kết hợp', 'cũ < Th và mới > cũ + H', (o, w, s) => o < s.Th && w > o + s.H]
+};
+// Suy hao n = 3 cộng che khuất có tương quan theo quãng đường (hệ số 0,9 mỗi 5 m)
+function signals(s) {
+  const rng = random(s.seed), out = [], rho = .9;
+  let a = rng.gauss(), b = rng.gauss();
+  for (let x = 50; x <= L - 50; x += STEP) {
+    out.push({ x, A: -5 - 30 * Math.log10(x) + s.sig * a, B: -5 - 30 * Math.log10(L - x) + s.sig * b });
+    a = rho * a + Math.sqrt(1 - rho * rho) * rng.gauss();
+    b = rho * b + Math.sqrt(1 - rho * rho) * rng.gauss();
+  }
+  return out;
+}
+function walk(pts, rule, s) {
+  let on = 'A', min = Infinity;
+  const events = [], serve = [];
+  for (const p of pts) {
+    const other = on === 'A' ? 'B' : 'A';
+    if (RULES[rule][2](p[on], p[other], s)) { on = other; events.push({ x: p.x, to: on }); }
+    serve.push(on);
+    min = Math.min(min, p[on]);
+  }
+  return { events, serve, min };
+}
+
+let pts = [], cur;
+function render() {
+  pts = signals(state);
+  cur = walk(pts, state.rule, state);
+  const n = cur.events.length, useTh = state.rule === 'th' || state.rule === 'both';
+  let h = '';
+  for (let v = -60; v >= -120; v -= 20) h += line(60, Y(v), 1070, Y(v), 'stroke="var(--grid)"') + text(52, Y(v) + 5, num(v, 0), 'text-anchor="end"');
+  h += text(4, 14, 'dBm');
+  for (const e of cur.events) h += line(X(e.x), 20, X(e.x), 372, 'stroke="var(--ink)" stroke-width="1.2"');
+  if (useTh) h += line(60, Y(state.Th), 1070, Y(state.Th), 'stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="6 4"') + text(1070, Y(state.Th) - 6, `Th = ${num(state.Th, 0)}`, 'text-anchor="end"');
+  h += curve(pts.map(p => [X(p.x), Y(p.A)]), '--c1') + curve(pts.map(p => [X(p.x), Y(p.B)]), '--c2');
+  let from = 0;
+  for (let i = 1; i <= pts.length; i++) if (i === pts.length || cur.serve[i] !== cur.serve[from]) {
+    const a = X(pts[from].x), b = X(i === pts.length ? pts[i - 1].x : pts[i].x), on = cur.serve[from];
+    h += `<rect x="${a}" y="340" width="${Math.max(1, b - a - 1)}" height="30" fill="var(${on === 'A' ? '--c1' : '--c2'})" opacity=".8"/>` + (b - a > 24 ? text((a + b) / 2, 360, on, 'text-anchor="middle" style="fill:#fff;font-weight:600"') : '');
+    from = i;
+  }
+  h += text(4, 360, 'Nối với');
+  for (let x = 0; x <= L; x += 500) h += text(X(x), 392, x + ' m', `text-anchor="${x === L ? 'end' : 'middle'}"`);
+  $('g').innerHTML = h + '<line id="cross" y1="20" y2="372" stroke="var(--ink2)" stroke-dasharray="3 3" visibility="hidden"/>';
+  $('tip').textContent = 'Rê chuột trên đồ thị để đọc giá trị.';
+
+  $('st').innerHTML = stats([['Số lần chuyển giao', n], ['Lần chuyển thừa', Math.max(0, n - 1)], ['Tín hiệu yếu nhất khi đang nối', num(cur.min, 0) + ' dBm']]);
+  $('say').textContent = n > 1 ? `Chỉ cần chuyển 1 lần là đủ, nhưng máy đã chuyển ${n} lần: đó là ping-pong.`
+    : n === 1 ? `Chuyển đúng một lần, tại ${cur.events[0].x} m.` : 'Máy không chuyển lần nào, vẫn bám trạm A dù đã tới sát trạm B.';
+  $('tbl').innerHTML = Object.entries(RULES).map(([k, [name, cond]]) => {
+    const w = walk(pts, k, state);
+    return `<tr class="${k === state.rule ? 'on' : ''}"><td>${name}</td><td>${cond}</td><td>${w.events.length}</td><td>${num(w.min, 0)} dBm</td></tr>`;
+  }).join('');
+}
+const sync = controls(state, [
+  { k: 'rule', label: 'Quy tắc', options: Object.entries(RULES).map(([k, r]) => [k, r[0]]) },
+  { k: 'H', label: 'Biên trễ H', min: 0, max: 15, fmt: v => v + ' dB' },
+  { k: 'Th', label: 'Ngưỡng Th', min: -110, max: -80, fmt: v => num(v, 0) + ' dBm' },
+  { k: 'sig', label: 'Độ dao động tín hiệu', min: 0, max: 8, step: .5, fmt: v => num(v, 1) + ' dB' }
+], render, [
+  ['Ping-pong', { rule: 'rel', sig: 3 }],
+  ['Thêm biên trễ 8 dB', { rule: 'hys', H: 8, sig: 3 }],
+  ['Biên trễ quá lớn', { rule: 'hys', H: 15, sig: 3 }],
+  ['Ngưỡng quá thấp', { rule: 'th', Th: -108, sig: 3 }]
+]);
+$('again').onclick = () => { state.seed++; sync(); };
+$('g').onpointermove = e => {
+  const x = (toView($('g'), e).x - 60) / 1010 * L, i = Math.max(0, Math.min(pts.length - 1, Math.round((x - 50) / STEP))), p = pts[i], c = $('cross');
+  c.setAttribute('x1', X(p.x)); c.setAttribute('x2', X(p.x)); c.setAttribute('visibility', 'visible');
+  $('tip').textContent = `${p.x} m: A ${num(p.A, 1)} dBm, B ${num(p.B, 1)} dBm, đang nối với ${cur.serve[i]}`;
+};
+</script>
+</body>
+</html>

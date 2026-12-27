@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mô phỏng: sóng mang máy thu lệch pha</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.wide { flex: 1 1 200px; }
+.mid { flex: 0 1 160px; }
+.cols { gap: 16px; }
+.cols .panel { margin: 0; }
+.stack { display: grid; gap: 16px; align-content: start; min-width: 0; }
+svg text { font-size: 13px; }
+#cons { cursor: pointer; }
+#curve { cursor: crosshair; }
+.legend svg { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
+.stats { grid-template-columns: repeat(3, 1fr); align-items: end; margin: 0; }
+#verdict { margin: 12px 0 0; }
+#tip { min-height: 21px; font-size: 14px; color: var(--ink2); margin: 0; }
+#tip b { color: var(--ink); }
+table { width: auto; margin-top: 8px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Sóng mang máy thu lệch pha φ</h1>
+<p class="sub">Kéo φ để quay chòm sao. Dữ liệu là mô phỏng: 400 symbol ngẫu nhiên có nhiễu Gauss.</p>
+
+<div class="controls">
+  <div><label for="mod">Điều chế</label>
+    <select id="mod">
+      <option value="bpsk">BPSK</option>
+      <option value="qpsk" selected>QPSK</option>
+      <option value="8psk">8-PSK</option>
+      <option value="16qam">16-QAM</option>
+    </select></div>
+  <div><label for="fix">Cách khắc phục</label>
+    <select id="fix">
+      <option value="none">Không khắc phục</option>
+      <option value="pilot">Pilot (16 symbol biết trước)</option>
+      <option value="pll">Vòng khoá pha (PLL)</option>
+      <option value="diff">Điều chế vi sai</option>
+    </select></div>
+  <div class="wide"><label for="phi">Lệch pha φ = <output id="phiOut"></output></label>
+    <input type="range" id="phi" min="-180" max="180" step="1" value="30"></div>
+  <div class="mid"><label for="snr">SNR (E<sub>s</sub>/N<sub>0</sub>) = <output id="snrOut"></output></label>
+    <input type="range" id="snr" min="5" max="40" step="1" value="22"></div>
+  <button id="spin" type="button">Tự quay φ</button>
+  <button id="noise" type="button">Tạo dữ liệu mới</button>
+</div>
+
+<div class="cols">
+  <section class="panel">
+    <h2 id="consTitle">Chòm sao tại máy thu</h2>
+    <p class="sub" id="consSub"></p>
+    <svg id="cons" viewBox="0 0 480 480" role="img" aria-label="Chòm sao tại máy thu"></svg>
+    <div class="legend">
+      <span><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="var(--c1)"/></svg>Quyết định đúng</span>
+      <span><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="var(--bad)" stroke-width="2"/></svg>Quyết định sai</span>
+      <span><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="none" stroke="var(--ink)" stroke-width="1.5"/></svg>Điểm chuẩn</span>
+      <span><svg viewBox="0 0 16 16"><path d="M1 8h14" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="4 3"/></svg>Biên quyết định</span>
+    </div>
+  </section>
+
+  <div class="stack">
+    <section class="panel">
+      <div class="stats">
+        <div><span>Symbol sai</span><strong id="sSer"></strong></div>
+        <div><span>Góc lệch còn dư</span><strong id="sRes"></strong></div>
+        <div><span>Ngưỡng nếu không sửa</span><strong id="sThr"></strong></div>
+      </div>
+      <p id="verdict" aria-live="polite"></p>
+    </section>
+    <section class="panel">
+      <h2>Tỉ lệ symbol sai theo φ</h2>
+      <p class="sub">Bấm vào đồ thị để đặt φ.</p>
+      <svg id="curve" viewBox="0 0 480 230" role="img" aria-label="Tỉ lệ symbol sai theo góc lệch pha"></svg>
+      <p id="tip"></p>
+      <details><summary>Xem bảng số</summary><table><thead><tr><th>φ</th><th>Symbol sai</th></tr></thead><tbody id="tbl"></tbody></table></details>
+    </section>
+    <section class="panel">
+      <h2>I và Q trộn vào nhau thế nào</h2>
+      <p class="sub">Chưa khắc phục, chưa có nhiễu. Bấm một điểm chuẩn để đổi điểm phát.</p>
+      <div class="math" id="math"></div>
+    </section>
+  </div>
+</div>
+</main>
+
+<script src="chung.js"></script>
+<script>
+const RAD = Math.PI / 180, N = 400, TRAIN = 300, PILOTS = 16;
+
+/* ---------- Chòm sao: năng lượng trung bình Es = 1 ---------- */
+const psk = (M, offset) => Array.from({ length: M }, (_, m) => {
+  const a = offset + 2 * Math.PI * m / M;
+  return [Math.cos(a), Math.sin(a)];
+});
+const qam = [];
+for (const i of [-3, -1, 1, 3]) for (const q of [-3, -1, 1, 3]) qam.push([i / Math.sqrt(10), q / Math.sqrt(10)]);
+
+// unit: hệ số để hiện lại số nguyên quen thuộc (QPSK ±1, 16-QAM ±1 ±3)
+const MODS = {
+  'bpsk':  { name: 'BPSK',   M: 2,  pts: psk(2, 0),           unit: 1,             thr: 90,   thrText: 'π/2 = 90°' },
+  'qpsk':  { name: 'QPSK',   M: 4,  pts: psk(4, Math.PI / 4), unit: Math.sqrt(2),  thr: 45,   thrText: 'π/4 = 45°' },
+  '8psk':  { name: '8-PSK',  M: 8,  pts: psk(8, 0),           unit: 1,             thr: 22.5, thrText: 'π/8 = 22,5°' },
+  // Điểm góc (3,3) ở góc 45°, chạm biên I = 2 khi góc bằng acos(2/√18) = 61,9°, tức là quay 16,9°
+  '16qam': { name: '16-QAM', M: 16, pts: qam,                 unit: Math.sqrt(10), thr: Math.acos(2 / Math.sqrt(18)) / RAD - 45, thrText: '≈ 16,9°' }
+};
+
+/* ---------- Số phức và quyết định ---------- */
+const rot = ([i, q], a) => [i * Math.cos(a) - q * Math.sin(a), i * Math.sin(a) + q * Math.cos(a)];
+const mulConj = (a, b) => [a[0] * b[0] + a[1] * b[1], a[1] * b[0] - a[0] * b[1]];
+const arg = z => Math.atan2(z[1], z[0]);
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+function nearest(z, pts) {
+  let best = 0, d = Infinity;
+  for (let k = 0; k < pts.length; k++) {
+    const e = (z[0] - pts[k][0]) ** 2 + (z[1] - pts[k][1]) ** 2;
+    if (e < d) { d = e; best = k; }
+  }
+  return best;
+}
+
+/* ---------- Dữ liệu ngẫu nhiên cố định, để kéo φ không làm nhiễu nhảy ---------- */
+let seed = 7, data;
+function makeData() {
+  let s = seed;
+  const rnd = () => {
+    s = s + 0x6D2B79F5 | 0;
+    let t = Math.imul(s ^ s >>> 15, 1 | s);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  data = Array.from({ length: TRAIN + N }, () => {
+    const r = Math.sqrt(-2 * Math.log(1 - rnd())), a = 2 * Math.PI * rnd();
+    return { u: rnd(), n: [r * Math.cos(a), r * Math.sin(a)] };
+  });
+}
+
+/* ---------- Mô phỏng một lần: phát -> lệch pha φ + nhiễu -> khắc phục -> quyết định ---------- */
+function simulate(mod, fix, phiDeg, snrDb) {
+  const phi = phiDeg * RAD, sigma = Math.sqrt(Math.pow(10, -snrDb / 10) / 2);
+  const noisy = (s, n) => { const z = rot(s, phi); return [z[0] + sigma * n[0], z[1] + sigma * n[1]]; };
+  const idx = data.map(d => Math.floor(d.u * mod.M));
+  const out = [];
+
+  if (fix === 'diff') {
+    // Bit nằm ở hiệu pha giữa hai symbol liên tiếp, nên φ chung tự triệt tiêu
+    const pts = psk(mod.M, 0);
+    let phase = 0, prev = noisy([1, 0], data[TRAIN - 1].n);
+    for (let k = TRAIN; k < data.length; k++) {
+      phase += 2 * Math.PI * idx[k] / mod.M;
+      const r = noisy([Math.cos(phase), Math.sin(phase)], data[k].n);
+      const z = mulConj(r, prev);
+      out.push({ z, ok: nearest(z, pts) === idx[k] });
+      prev = r;
+    }
+    return { out, est: phi };
+  }
+
+  let est = 0;
+  if (fix === 'pilot') {
+    // Tương quan với symbol biết trước: góc của tổng r·s* chính là φ
+    let a = 0, b = 0;
+    for (let k = 0; k < PILOTS; k++) {
+      const s = mod.pts[idx[k]], c = mulConj(noisy(s, data[k].n), s);
+      a += c[0]; b += c[1];
+    }
+    est = Math.atan2(b, a);
+  } else if (fix === 'pll') {
+    // Vòng khoá pha theo quyết định: kéo điểm thu về điểm chuẩn gần nhất
+    for (let k = 0; k < TRAIN; k++) {
+      const z = rot(noisy(mod.pts[idx[k]], data[k].n), -est);
+      est += 0.1 * arg(mulConj(z, mod.pts[nearest(z, mod.pts)]));
+    }
+  }
+  for (let k = TRAIN; k < data.length; k++) {
+    const z = rot(noisy(mod.pts[idx[k]], data[k].n), -est);
+    out.push({ z, ok: nearest(z, mod.pts) === idx[k] });
+  }
+  return { out, est };
+}
+const errorRate = res => res.out.filter(p => !p.ok).length / res.out.length;
+
+/* ---------- Vẽ ---------- */
+const state = { mod: 'qpsk', fix: 'none', phi: 30, snr: 22, pick: 0 };
+const C = 240, S = 140;                         // tâm và tỉ lệ của chòm sao
+const X = i => C + S * i, Y = q => C - S * q;
+const f1 = v => (Math.round(v * 10) / 10 || 0).toString().replace('.', ',').replace('-', '−');
+const f2 = v => (Math.round(v * 100) / 100 || 0).toFixed(2).replace('.', ',').replace('-', '−');
+const pct = v => f1(v * 100) + '%';
+
+function drawConstellation(mod, res) {
+  const diff = state.fix === 'diff', pts = diff ? psk(mod.M, 0) : mod.pts;
+  let h = line(0, C, 480, C, 'stroke="var(--axis)"') + line(C, 0, C, 480, 'stroke="var(--axis)"');
+  if (mod.M !== 16) h += `<circle cx="${C}" cy="${C}" r="${S}" fill="none" stroke="var(--grid)"/>`;
+  const dash = 'stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="6 4" opacity=".6"';
+  if (mod.M === 16) {
+    for (const v of [-2, 0, 2]) {
+      const t = v / Math.sqrt(10);
+      h += line(X(t), 0, X(t), 480, dash) + line(0, Y(t), 480, Y(t), dash);
+    }
+  } else {
+    const a0 = arg(pts[0]) + Math.PI / mod.M;
+    for (let m = 0; m < mod.M; m++) {
+      const a = a0 + 2 * Math.PI * m / mod.M;
+      h += line(C, C, C + 340 * Math.cos(a), C - 340 * Math.sin(a), dash);
+    }
+  }
+  let good = '', bad = '';
+  for (const p of res.out) {
+    const x = X(p.z[0]).toFixed(1), y = Y(p.z[1]).toFixed(1);
+    if (p.ok) good += `M${x} ${y}h0`; else bad += `M${x} ${y}m-3.5 -3.5l7 7m0 -7l-7 7`;
+  }
+  h += `<path d="${good}" stroke="var(--c1)" stroke-width="7" stroke-linecap="round" opacity=".55"/>`;
+  h += `<path d="${bad}" stroke="var(--bad)" stroke-width="2" fill="none"/>`;
+  for (const p of pts) h += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="8" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
+
+  if (!diff) {   // cung quay từ điểm phát đang chọn tới vị trí thu (không nhiễu)
+    const s = mod.pts[state.pick], residual = wrap(state.phi * RAD - res.est), e = rot(s, residual);
+    const r = S * Math.hypot(s[0], s[1]);
+    if (Math.abs(residual) > 0.02)
+      h += `<path d="M${X(s[0])} ${Y(s[1])}A${r} ${r} 0 0 ${residual > 0 ? 0 : 1} ${X(e[0])} ${Y(e[1])}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+    h += `<circle cx="${X(e[0])}" cy="${Y(e[1])}" r="5" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/>`;
+  }
+  h += `<text x="474" y="${C - 8}" text-anchor="end">${diff ? '' : 'I'}</text><text x="${C + 8}" y="16">${diff ? '' : 'Q'}</text>`;
+  $('cons').innerHTML = h;
+  $('consTitle').textContent = diff ? 'Hiệu pha giữa hai symbol liên tiếp' : 'Chòm sao tại máy thu';
+  $('consSub').textContent = diff
+    ? 'Mỗi điểm là symbol thu nhân liên hợp symbol trước đó.'
+    : 'Chấm đặc: vị trí thu của điểm phát đang chọn, khi không có nhiễu.';
+}
+
+const GX = d => 44 + (d + 180) / 360 * 424, GY = p => 196 - p * 180;
+let rates = [];
+function computeCurve() {
+  const mod = MODS[state.mod];
+  rates = [];
+  for (let d = -180; d <= 180; d += 3) rates.push({ d, p: errorRate(simulate(mod, state.fix, d, state.snr)) });
+  $('tbl').innerHTML = rates.filter(c => c.d % 15 === 0).map(c => `<tr><td>${f1(c.d)}°</td><td>${pct(c.p)}</td></tr>`).join('');
+}
+function drawCurve(mod, p) {
+  let h = '';
+  for (const v of [0, .5, 1]) h += line(44, GY(v), 468, GY(v), `stroke="var(${v ? '--grid' : '--axis'})"`) + `<text x="38" y="${GY(v) + 4}" text-anchor="end">${v * 100}%</text>`;
+  for (const d of [-180, -90, 0, 90, 180]) h += `<text x="${GX(d)}" y="214" text-anchor="${d === 180 ? 'end' : 'middle'}">${f1(d)}°</text>`;
+  if (state.fix === 'none') for (const s of [-1, 1])
+    h += line(GX(s * mod.thr), GY(1), GX(s * mod.thr), GY(0), 'stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="6 4"');
+  h += `<path d="M${rates.map(c => GX(c.d).toFixed(1) + ' ' + GY(c.p).toFixed(1)).join('L')}" fill="none" stroke="var(--c1)" stroke-width="2" stroke-linejoin="round"/>`;
+  h += line(GX(state.phi), GY(1), GX(state.phi), GY(0), 'stroke="var(--ink)"');
+  h += `<circle cx="${GX(state.phi)}" cy="${GY(p)}" r="6" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/>`;
+  $('curve').innerHTML = h;
+  $('tip').innerHTML = state.fix === 'none' ? `Hai vạch đứt: ngưỡng ±${f1(mod.thr)}°.` : '';
+}
+
+function drawMath(mod) {
+  const s = mod.pts[state.pick].map(v => v * mod.unit), a = state.phi * RAD, r = rot(s, a);
+  const c = f2(Math.cos(a)), n = f2(Math.sin(a)), I = f2(s[0]), Q = f2(s[1]);
+  const p = t => t.startsWith('−') ? `(${t})` : t;
+  $('math').innerHTML =
+    `<p>Phát: I = ${I}, Q = ${Q}</p>` +
+    `<p>I′ = I cos φ − Q sin φ<br>&nbsp;&nbsp; = ${p(I)}·${p(c)} − ${p(Q)}·${p(n)} = <b>${f2(r[0])}</b></p>` +
+    `<p>Q′ = I sin φ + Q cos φ<br>&nbsp;&nbsp; = ${p(I)}·${p(n)} + ${p(Q)}·${p(c)} = <b>${f2(r[1])}</b></p>` +
+    `<p>Biên độ: trước ${f2(Math.hypot(...s))}, sau ${f2(Math.hypot(...r))} (không đổi)</p>`;
+}
+
+function verdict(mod, residual) {
+  const over = Math.abs(state.phi) > mod.thr, locked = Math.abs(residual) < 5;
+  switch (state.fix) {
+    case 'pilot': return 'Máy thu so 16 symbol biết trước với symbol nhận được để đo φ, rồi quay ngược lại. Cách này đúng với mọi φ.';
+    case 'diff': return 'Cả hai symbol liên tiếp đều lệch φ, nên khi lấy hiệu pha thì φ triệt tiêu. Đổi lại, nhiễu của hai symbol cộng vào nhau nên đám mây điểm to hơn.';
+    case 'pll': return locked
+      ? 'Vòng lặp đã kéo chòm sao về đúng vị trí.'
+      : `Vòng lặp khoá nhầm, còn dư ${f1(residual)}°. Chòm sao đối xứng nên máy thu không biết mình bị nhầm. Thực tế cần thêm pilot hoặc mã vi sai.`;
+    default: return over
+      ? `|φ| vượt ${f1(mod.thr)}°: ${mod.M === 16 ? 'ít nhất các điểm ở góc' : 'mọi điểm'} đã sang ô bên cạnh, nên sai cả khi không có nhiễu.`
+      : `|φ| chưa vượt ${f1(mod.thr)}°: tâm các đám mây vẫn trong ô đúng. Càng gần ngưỡng, nhiễu càng dễ gây sai.`;
+  }
+}
+
+function render() {
+  const mod = MODS[state.mod], res = simulate(mod, state.fix, state.phi, state.snr), p = errorRate(res);
+  const residual = wrap(state.phi * RAD - res.est) / RAD;
+  $('phiOut').textContent = f1(state.phi) + '°';
+  $('snrOut').textContent = state.snr + ' dB';
+  $('sSer').textContent = pct(p);
+  $('sRes').textContent = f1(residual) + '°';
+  $('sThr').textContent = mod.thrText;
+  $('verdict').textContent = verdict(mod, residual);
+  drawConstellation(mod, res);
+  drawCurve(mod, p);
+  drawMath(mod);
+}
+function refresh() { computeCurve(); render(); }
+
+/* ---------- Điều khiển ---------- */
+$('mod').onchange = e => {
+  state.mod = e.target.value;
+  state.pick = state.mod === '16qam' ? 15 : 0;
+  // Vi sai ở đây chỉ mang bit bằng pha nên không áp dụng cho 16-QAM
+  const opt = $('fix').querySelector('[value=diff]');
+  opt.disabled = state.mod === '16qam';
+  if (opt.disabled && state.fix === 'diff') $('fix').value = state.fix = 'none';
+  refresh();
+};
+$('fix').onchange = e => { state.fix = e.target.value; refresh(); };
+$('snr').oninput = e => { state.snr = +e.target.value; refresh(); };
+$('noise').onclick = () => { seed++; makeData(); refresh(); };
+
+let timer = null;
+function stopSpin() { clearInterval(timer); timer = null; $('spin').textContent = 'Tự quay φ'; }
+function setPhi(d) { state.phi = d; $('phi').value = d; render(); }
+$('phi').oninput = e => { stopSpin(); setPhi(+e.target.value); };
+$('spin').onclick = () => {
+  if (timer) return stopSpin();
+  $('spin').textContent = 'Dừng';
+  timer = setInterval(() => setPhi(state.phi >= 180 ? -179 : state.phi + 1), 60);
+};
+
+$('cons').onclick = e => {
+  if (state.fix === 'diff') return;
+  const v = toView($('cons'), e);
+  state.pick = nearest([(v.x - C) / S, (C - v.y) / S], MODS[state.mod].pts);
+  render();
+};
+const curveAt = e => Math.max(-180, Math.min(180, Math.round((toView($('curve'), e).x - 44) / 424 * 360 - 180)));
+$('curve').onpointermove = e => {
+  const c = rates[Math.round((curveAt(e) + 180) / 3)];
+  $('tip').innerHTML = `<b>${pct(c.p)}</b> symbol sai tại φ = ${f1(c.d)}°`;
+};
+$('curve').onpointerleave = () => render();
+$('curve').onclick = e => { stopSpin(); setPhi(curveAt(e)); };
+
+makeData();
+refresh();
+</script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Máy thu I/Q và phép tích phân</title>
+<link rel="stylesheet" href="style.css">
+<style>#g { cursor: ew-resize; touch-action: pan-x pan-y; }</style>
+</head>
+<body>
+<main>
+<h1>Máy thu tách I và Q bằng tích phân</h1>
+<p class="sub">Nhân sóng thu với cos (hoặc −sin), rồi cộng dồn diện tích trong một symbol. Phần dao động tự triệt tiêu, phần không đổi ở lại.</p>
+<div class="controls" id="controls"><button type="button" id="play">Chạy tích phân</button></div>
+
+<section class="panel">
+  <div class="stats" id="st"></div>
+  <p class="sub">Kéo trên đồ thị để đổi thời điểm t. Vùng xanh là diện tích dương, vùng cam là diện tích âm.</p>
+  <div class="scroll"><svg id="g" viewBox="0 0 1080 500" role="img" aria-label="Sóng thu, sóng tham chiếu, tích và tích phân cộng dồn"></svg></div>
+</section>
+
+<section class="panel">
+  <h2>Tích gồm ba phần, trung bình từng phần trên cả symbol</h2>
+  <table><thead><tr><th>Thành phần</th><th>Trung bình trên T<sub>s</sub></th></tr></thead><tbody id="tbl"></tbody></table>
+  <p id="say" style="margin-top:8px"></p>
+</section>
+
+<section class="panel note">
+  <h2>Điều cần nhớ</h2>
+  <ul>
+    <li>r·cos = I/2 + phần dao động ở tần số 2f<sub>c</sub>. Tích phân trên T<sub>s</sub> rồi chia T<sub>s</sub> chỉ là lấy trung bình, nên còn lại I/2; nhân 2 để bù.</li>
+    <li>Nhánh kia biến mất vì cos và sin trực giao: tích của chúng có trung bình bằng 0.</li>
+    <li>Triệt tiêu trọn vẹn khi T<sub>s</sub> chứa số nguyên chu kỳ. Thực tế f<sub>c</sub> ≫ 1/T<sub>s</sub> nên phần dư không đáng kể.</li>
+  </ul>
+</section>
+</main>
+<script src="chung.js"></script>
+<script>
+const state = { br: 'I', I: 3, Q: 1, cyc: 2, t: 1 };
+const X0 = 150, X1 = 1060, px = t => X0 + (X1 - X0) * t;
+
+// Đặt Ts = 1. Nhánh I: own = I, sg = +1. Nhánh Q: own = Q, sg = −1.
+//   tích = own/2 + sg·(own/2)·cos 2ωt − (other/2)·sin 2ωt
+function branch(s) {
+  const w = 2 * Math.PI * s.cyc, I = s.br === 'I', own = I ? s.I : s.Q, other = I ? s.Q : s.I, sg = I ? 1 : -1;
+  const ref = t => I ? Math.cos(w * t) : -Math.sin(w * t);
+  const r = t => s.I * Math.cos(w * t) - s.Q * Math.sin(w * t);
+  return {
+    own, r, ref, prod: t => r(t) * ref(t),
+    // tích phân từ 0 tới t
+    acc: t => own / 2 * t + sg * own / 2 * Math.sin(2 * w * t) / (2 * w) - other / 2 * (1 - Math.cos(2 * w * t)) / (2 * w),
+    parts: [own / 2, sg * own / 2 * Math.sin(2 * w) / (2 * w), -other / 2 * (1 - Math.cos(2 * w)) / (2 * w)]
+  };
+}
+
+function render() {
+  const b = branch(state), T = state.t, I = state.br === 'I', name = state.br, n = 600;
+  const A = Math.max(1, Math.hypot(state.I, state.Q));       // biên độ, để chọn tỉ lệ vẽ
+  const rows = [
+    { y: 60, h: 42, m: A, f: b.r, c: '--ink', l: 'Sóng thu r(t)' },
+    { y: 160, h: 30, m: 1, f: b.ref, c: '--ink2', l: I ? 'cos' : '−sin' },
+    { y: 290, h: 62, m: (Math.abs(b.own) + A) / 2, f: b.prod, c: '--c3', l: `Tích r·${I ? 'cos' : '(−sin)'}` },
+    { y: 430, h: 50, m: 3.4, f: t => 2 * b.acc(t), c: '--c1', l: 'Cộng dồn × 2' }
+  ];
+  const Y = (r, v) => r.y - r.h * v / r.m;
+  const pts = (r, to) => Array.from({ length: n + 1 }, (_, k) => [px(to * k / n), Y(r, r.f(to * k / n))]);
+  let h = '';
+  const P = rows[2], area = `M${px(0)} ${P.y}L${pts(P, T).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')}L${px(T)} ${P.y}Z`;
+  h += `<clipPath id="up"><rect x="0" y="${P.y - 90}" width="1080" height="90"/></clipPath><clipPath id="dn"><rect x="0" y="${P.y}" width="1080" height="90"/></clipPath>`;
+  h += `<path d="${area}" fill="var(--c1)" opacity=".35" clip-path="url(#up)"/><path d="${area}" fill="var(--c2)" opacity=".5" clip-path="url(#dn)"/>`;
+  rows.forEach((r, k) => {
+    h += line(X0, r.y, X1, r.y, 'stroke="var(--axis)"') + text(4, r.y + 5, r.l, 'class="v"');
+    h += curve(pts(r, k === 3 ? T : 1), r.c);
+  });
+  const dash = 'stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="6 4"', halo = 'style="paint-order:stroke;stroke:var(--surface);stroke-width:4px"';
+  h += line(X0, Y(P, b.own / 2), X1, Y(P, b.own / 2), dash) + text(X1, Y(P, b.own / 2) - 6, `${name}/2 = ${num(b.own / 2, 2)}`, 'text-anchor="end" ' + halo);
+  h += line(X0, Y(rows[3], b.own), X1, Y(rows[3], b.own), dash) + text(X0 + 8, Y(rows[3], b.own) - 6, `${name} = ${num(b.own, 1)}`, halo);
+  h += line(px(T), 10, px(T), 490, 'stroke="var(--ink)" stroke-width="1.5"');
+  rows.forEach(r => h += `<circle cx="${px(T)}" cy="${Y(r, r.f(T))}" r="5" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/>`);
+  $('g').innerHTML = h;
+
+  const out = 2 * b.acc(1), o = I ? 'Q' : 'I';
+  $('st').innerHTML = stats([['Thời điểm t', num(T, 2) + ' T<sub>s</sub>'], ['(1/T<sub>s</sub>)∫ từ 0 tới t', num(b.acc(T), 2)], ['Nhân 2', num(2 * b.acc(T), 2)], [`${name} đã phát`, num(b.own, 1)]]);
+  $('tbl').innerHTML = [[`${name}/2 (hằng số)`, b.parts[0]], [`${I ? '' : '−'}(${name}/2)·cos 4πf<sub>c</sub>t`, b.parts[1]], [`−(${o}/2)·sin 4πf<sub>c</sub>t`, b.parts[2]]]
+    .map(([k, v]) => `<tr><td>${k}</td><td>${num(v, 3)}</td></tr>`).join('') + `<tr class="on"><td>Tổng</td><td>${num(b.acc(1), 3)}</td></tr>`;
+  $('say').textContent = Math.abs(out - b.own) < 1e-9
+    ? `Hai phần dao động có trung bình đúng bằng 0, nên nhân 2 ra đúng ${name} = ${num(b.own, 1)}.`
+    : `Symbol chứa ${num(state.cyc, 1)} chu kỳ, phần lẻ chưa triệt tiêu hết nên ra ${num(out, 3)} thay vì ${num(b.own, 1)}. Tăng số chu kỳ thì sai số nhỏ dần.`;
+}
+const one = v => num(v, 1);
+controls(state, [
+  { k: 'br', label: 'Nhánh', options: [['I', 'I: nhân với cos'], ['Q', 'Q: nhân với −sin']] },
+  { k: 'I', label: 'I phát', min: -3, max: 3, step: .5, fmt: one },
+  { k: 'Q', label: 'Q phát', min: -3, max: 3, step: .5, fmt: one },
+  { k: 'cyc', label: 'Số chu kỳ mỗi symbol', min: 1, max: 8, step: .1, fmt: one }
+], render, [
+  ['Tách I từ (3; 1)', { br: 'I', I: 3, Q: 1, cyc: 2, t: 1 }],
+  ['Tách Q từ (3; 1)', { br: 'Q', I: 3, Q: 1, cyc: 2, t: 1 }],
+  ['Chỉ có Q, nhân với cos', { br: 'I', I: 0, Q: 3, cyc: 2, t: 1 }],
+  ['Không tròn chu kỳ', { br: 'I', I: 3, Q: 1, cyc: 1.3, t: 1 }]
+]);
+
+let raf = 0;
+const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+$('play').onclick = () => {
+  stop();
+  const start = performance.now();
+  const step = now => {
+    state.t = Math.min(1, Math.max(0, now - start) / 5000);
+    render();
+    raf = state.t < 1 ? requestAnimationFrame(step) : 0;
+  };
+  raf = requestAnimationFrame(step);
+};
+const drag = e => { stop(); state.t = Math.max(0, Math.min(1, (toView($('g'), e).x - X0) / (X1 - X0))); render(); };
+$('g').onpointerdown = drag;
+$('g').onpointermove = e => { if (e.buttons) drag(e); };
+</script>
+</body>
+</html>

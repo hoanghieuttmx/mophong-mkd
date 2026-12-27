@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSMA/CA, đếm lùi và trạm ẩn</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<h1>CSMA/CA: đếm lùi, đóng băng và trạm ẩn</h1>
+<p class="sub">Hai trạm A và B cùng gửi cho AP, mỗi trạm hai khung. Tham số 802.11a: khe 9 µs, SIFS 16 µs, DIFS 34 µs, cửa sổ đầu 15. ACK, RTS và CTS lấy tròn 25 µs.</p>
+<div class="controls" id="controls"><button type="button" id="again">Rút số khác</button></div>
+
+<section class="panel">
+  <div class="stats" id="st"></div>
+  <p id="say"></p>
+  <div class="scroll" id="sc"><svg id="g" role="img" aria-label="Dòng thời gian của A, AP và B"></svg></div>
+  <div class="legend">
+    <span><i style="background:var(--c1)"></i>A phát</span><span><i style="background:var(--c2)"></i>B phát</span><span><i style="background:var(--c3)"></i>AP phát</span>
+    <span><i style="background:var(--bad)"></i>Khung hỏng vì va chạm</span><span><i style="border:1px solid var(--ink2)"></i>Khe đếm lùi, số là bộ đếm</span><span><i style="background:var(--grid)"></i>Kênh bận, bộ đếm đóng băng</span>
+  </div>
+  <details style="margin-top:8px"><summary>Diễn biến từng bước</summary><table><tbody id="log"></tbody></table></details>
+</section>
+
+<div class="cols">
+  <section class="panel">
+    <h2>Ai nghe được ai</h2>
+    <svg id="topo" viewBox="0 0 480 210" role="img" aria-label="Tầm phủ của A và B"></svg>
+  </section>
+  <section class="panel">
+    <h2>Trung bình 200 lần chạy</h2>
+    <table><thead><tr><th>Tình huống</th><th>Va chạm</th><th>Thời gian xong 4 khung</th></tr></thead><tbody id="avg"></tbody></table>
+    <p class="sub" style="margin:8px 0 0">RTS/CTS có lợi khi có trạm ẩn. Khi hai trạm nghe được nhau, nó chủ yếu tốn thêm thời gian.</p>
+  </section>
+</div>
+
+<section class="panel note">
+  <h2>Điều cần nhớ</h2>
+  <ul>
+    <li>Kênh rảnh đủ DIFS → đếm lùi → phát → SIFS → ACK. SIFS ngắn hơn DIFS nên ACK luôn được ưu tiên.</li>
+    <li>Kênh bận thì bộ đếm đóng băng, rảnh lại đếm tiếp từ số cũ, không rút lại.</li>
+    <li>Không có ACK thì coi là va chạm: cửa sổ nhân đôi (15, 31, 63…, tối đa 1023) rồi rút số mới.</li>
+    <li>Trạm ẩn không nghe được A, nhưng nghe được CTS của AP. CTS đặt đồng hồ NAV nên trạm ẩn chờ hết lượt trao đổi.</li>
+    <li>RTS/CTS không chặn được hết: trạm ẩn đang phát đúng lúc AP gửi CTS thì lỡ mất CTS và vẫn có thể gây va chạm.</li>
+  </ul>
+</section>
+</main>
+<script src="chung.js"></script>
+<script>
+const SLOT = 9, SIFS = 16, DIFS = 34, CTRL = 25, LIMIT = 20000;      // µs
+const state = { hidden: 0, rts: 0, a: 3, b: 9, data: 247, seed: 1 };
+
+// Mô phỏng từng µs. Trạm 0 là A, 1 là B, 2 là AP.
+function simulate(o) {
+  const rng = random(o.seed), draw = cw => Math.floor(rng.u() * (cw + 1));
+  const name = ['A', 'B', 'AP'], frames = [], segs = [], log = [], later = [];
+  const st = [o.a, o.b].map((cnt, k) => ({ k, cnt, cw: 15, left: 2, mode: 'cont', idle: 0, nav: 0, timeout: 0, frozen: null }));
+  const hears = (k, src) => k === src || src === 2 || !o.hidden;
+  let collisions = 0, end = 0;
+  const note = (t, s) => log.push([t, s]);
+
+  function start(src, type, dest, dur, t) {
+    const f = { src, type, dest, t0: t, t1: t + dur, bad: false };
+    for (const g of frames) if (g.t1 > t) {
+      if (f.src !== 2 && g.src !== 2) f.bad = g.bad = true;                 // hai trạm chồng nhau tại AP
+      else {
+        const [ap, s] = f.src === 2 ? [f, g] : [g, f];
+        s.bad = true;                                                       // AP đang phát nên không nhận được
+        if (ap.dest === s.src || hears(ap.dest, s.src)) ap.bad = true;
+      }
+    }
+    frames.push(f);
+    note(t, `${name[src]} phát ${type}`);
+  }
+  const busy = (k, t) => st[k].nav >= t || frames.some(f => f.t0 < t && f.t1 >= t && hears(k, f.src));
+
+  for (let t = 1; t < LIMIT && st.some(s => s.left); t++) {
+    // 1. Khung vừa kết thúc
+    for (const f of frames) if (f.t1 === t) {
+      end = t;
+      const quiet = k => !frames.some(g => g.src === k && g.t0 < t && g.t1 > f.t0);      // bên nghe không phát trong lúc đó
+      if (f.src !== 2) {
+        const isRts = f.type === 'RTS', rest = isRts ? 3 * SIFS + 2 * CTRL + o.data : SIFS + CTRL;
+        if (!f.bad) {
+          later.push({ t: t + SIFS, run: () => start(2, isRts ? 'CTS' : 'ACK', f.src, CTRL, t + SIFS) });
+          const other = 1 - f.src;
+          if (!o.hidden && quiet(other)) setNav(other, t, t + rest);
+        }
+        st[f.src].mode = 'wait';
+        st[f.src].timeout = t + SIFS + CTRL + SLOT;
+      } else if (!f.bad) {
+        const s = st[f.dest], other = 1 - f.dest;
+        if (f.type === 'CTS') {
+          s.mode = 'go';
+          later.push({ t: t + SIFS, run: () => start(s.k, 'DATA', 2, o.data, t + SIFS) });
+          if (quiet(other)) setNav(other, t, t + 2 * SIFS + o.data + CTRL);
+        } else {
+          s.left--; s.cw = 15; s.cnt = draw(15); s.idle = 0;
+          s.mode = s.left ? 'cont' : 'done';
+          note(t, `${name[s.k]} nhận ACK, xong khung ${2 - s.left}` + (s.left ? `; rút số mới ${s.cnt}` : ''));
+        }
+      }
+    }
+    // 2. Hết giờ chờ mà không có CTS hoặc ACK
+    for (const s of st) if (s.mode === 'wait' && t === s.timeout) {
+      collisions++;
+      s.cw = Math.min(2 * s.cw + 1, 1023); s.cnt = draw(s.cw); s.mode = 'cont'; s.idle = 0;
+      note(t, `${name[s.k]} không nhận được trả lời: cửa sổ ${s.cw}, rút số ${s.cnt}`);
+    }
+    // 3. Việc đã hẹn sau SIFS
+    for (const w of later) if (w.t === t) w.run();
+    // 4. Tranh kênh
+    const ready = [];
+    for (const s of st) {
+      if (s.mode !== 'cont') continue;
+      if (busy(s.k, t)) {
+        if (!s.frozen) { s.frozen = { k: s.k, type: 'freeze', t0: t - 1, t1: t, n: s.cnt }; segs.push(s.frozen); if (s.cnt && s.idle > DIFS) note(t - 1, `${name[s.k]} đóng băng, bộ đếm còn ${s.cnt}`); }
+        s.frozen.t1 = t; s.idle = 0;
+        continue;
+      }
+      s.frozen = null;
+      s.idle++;
+      const n = s.idle - DIFS;
+      if (n === 0) segs.push({ k: s.k, type: 'difs', t0: t - DIFS, t1: t });
+      if (n > 0 && n % SLOT === 0) { segs.push({ k: s.k, type: 'slot', t0: t - SLOT, t1: t, n: s.cnt }); s.cnt--; }
+      if (n >= 0 && n % SLOT === 0 && s.cnt === 0) ready.push(s);
+    }
+    for (const s of ready) { s.mode = 'tx'; start(s.k, o.rts ? 'RTS' : 'DATA', 2, o.rts ? CTRL : o.data, t); }
+  }
+  function setNav(k, from, to) { st[k].nav = Math.max(st[k].nav, to); segs.push({ k, type: 'nav', t0: from, t1: to }); }
+  return { frames, segs, log, collisions, end, done: st.every(s => !s.left) };
+}
+
+let avgKey = '';
+function averages() {
+  if (avgKey === String(state.data)) return;
+  avgKey = String(state.data);
+  const rows = [[0, 0, 'Nghe được nhau'], [0, 1, 'Nghe được nhau, có RTS/CTS'], [1, 0, 'Trạm ẩn'], [1, 1, 'Trạm ẩn, có RTS/CTS']];
+  $('avg').innerHTML = rows.map(([hidden, rts, n]) => {
+    let c = 0, e = 0;
+    for (let i = 0; i < 200; i++) {
+      const r = random(1000 + i), s = simulate({ hidden, rts, data: state.data, seed: i, a: Math.floor(r.u() * 16), b: Math.floor(r.u() * 16) });
+      c += s.collisions; e += s.end;
+    }
+    return `<tr data-h="${hidden}${rts}"><td>${n}</td><td>${num(c / 200, 1)}</td><td>${num(e / 200, 0)} µs</td></tr>`;
+  }).join('');
+}
+
+function render() {
+  const r = simulate(state), K = 1.45, X = t => 50 + t * K, W = X(r.end) + 30, Y = [30, 210, 120], color = ['--c1', '--c2', '--c3'];
+  let h = '';
+  [0, 2, 1].forEach(k => h += line(50, Y[k] + 40, W, Y[k] + 40, 'stroke="var(--axis)"') + text(4, Y[k] + 26, ['A', 'B', 'AP'][k], 'class="v" style="font-size:16px"'));
+  const box = (s, y, height, extra) => `<rect x="${X(s.t0)}" y="${y}" width="${Math.max(1, X(s.t1) - X(s.t0) - 1)}" height="${height}" ${extra}/>`;
+  for (const s of r.segs) {
+    const y = Y[s.k], w = (s.t1 - s.t0) * K, mid = X((s.t0 + s.t1) / 2);
+    if (s.type === 'difs') h += box(s, y + 14, 26, 'fill="none" stroke="var(--axis)"') + text(mid, y + 32, 'DIFS', 'text-anchor="middle" style="font-size:12px"');
+    if (s.type === 'slot') h += box(s, y + 14, 26, 'fill="none" stroke="var(--ink2)"') + text(mid, y + 31, s.n, `class="v" text-anchor="middle" style="font-size:${s.n > 99 ? 7 : 11}px"`);
+    if (s.type === 'freeze') h += box(s, y + 14, 26, 'fill="var(--grid)"') + (w > 90 ? text(mid, y + 32, s.n ? `bận, còn ${s.n}` : 'bận', 'text-anchor="middle" style="font-size:12px"') : '');
+    if (s.type === 'nav') h += line(X(s.t0), y + 47, X(s.t1), y + 47, 'stroke="var(--ink2)" stroke-width="3"') + text(X(s.t0), y + 63, 'NAV', 'style="font-size:12px"');
+  }
+  for (const f of r.frames) {
+    h += box({ t0: f.t0, t1: f.t1 }, Y[f.src], 40, `rx="4" fill="var(${f.bad ? '--bad' : color[f.src]})" opacity=".85"`);
+    h += text(X((f.t0 + f.t1) / 2), Y[f.src] + 25, f.bad && f.t1 - f.t0 > 90 ? '× ' + f.type : f.type, `text-anchor="middle" style="font-size:12px;font-weight:600;fill:#fff"`);
+  }
+  for (let t = 0; t <= r.end; t += 100) h += line(X(t), 268, X(t), 274, 'stroke="var(--axis)"') + text(X(t), 290, t, 'text-anchor="middle" style="font-size:12px"');
+  const g = $('g');
+  g.setAttribute('viewBox', `0 0 ${W} 296`);
+  g.style.width = g.style.minWidth = W + 'px';
+  g.innerHTML = h + text(W, 268, 'µs', 'text-anchor="end" style="font-size:12px"');
+
+  $('st').innerHTML = stats([['Khung tới nơi', r.done ? '4/4' : 'chưa xong'], ['Lần phải gửi lại', r.collisions], ['Tổng thời gian', num(r.end, 0) + ' µs']]);
+  $('say').textContent = state.hidden && !state.rts ? 'B không nghe thấy A nên vẫn đếm và phát chồng lên khung của A. Va chạm xảy ra tại AP, nơi cả hai sóng cùng tới.'
+    : state.hidden ? 'B không nghe thấy RTS của A, nhưng nghe được CTS của AP nên đặt NAV và im lặng suốt lượt của A.'
+    : state.rts ? 'Hai trạm nghe được nhau: RTS/CTS chủ yếu tốn thêm thời gian. Nó chỉ làm va chạm rẻ hơn vì hỏng RTS ngắn thay vì hỏng khung dài.'
+    : state.a === state.b ? 'Hai trạm rút cùng một số nên phát cùng lúc và va chạm.' : 'Trạm rút số nhỏ hơn phát trước. Trạm kia đóng băng bộ đếm rồi đếm tiếp phần còn lại.';
+  $('log').innerHTML = r.log.map(([t, s]) => `<tr><td>${t} µs</td><td style="text-align:left">${s}</td></tr>`).join('');
+
+  const bx = state.hidden ? 380 : 290, ax = state.hidden ? 100 : 190, R = state.hidden ? 150 : 125, node = (x, n, c) => `<circle cx="${x}" cy="105" r="18" fill="var(${c})"/>` + text(x, 110, n, 'text-anchor="middle" style="fill:#fff;font-weight:600"');
+  $('topo').innerHTML = `<circle cx="${ax}" cy="105" r="${R}" fill="var(--c1)" opacity=".15"/><circle cx="${bx}" cy="105" r="${R}" fill="var(--c2)" opacity=".15"/>`
+    + node(ax, 'A', '--c1') + node(240, 'AP', '--c3') + node(bx, 'B', '--c2') + text(240, 200, state.hidden ? 'A và B ở ngoài tầm của nhau, AP nghe được cả hai' : 'Cả ba nghe được nhau', 'text-anchor="middle" class="v"');
+  averages();
+  document.querySelectorAll('#avg tr').forEach(tr => tr.classList.toggle('on', tr.dataset.h === `${state.hidden}${state.rts}`));
+}
+const sync = controls(state, [
+  { k: 'hidden', label: 'Vị trí', options: [[0, 'Nghe được nhau'], [1, 'Trạm ẩn']] },
+  { k: 'rts', label: 'RTS/CTS', options: [[0, 'Tắt'], [1, 'Bật']] },
+  { k: 'a', label: 'Số A rút đầu tiên', min: 0, max: 15 },
+  { k: 'b', label: 'Số B rút đầu tiên', min: 0, max: 15 },
+  { k: 'data', label: 'Độ dài khung dữ liệu', min: 60, max: 500, fmt: v => v + ' µs' }
+], render, [
+  ['Bài 10.6: A rút 3, B rút 9', { hidden: 0, rts: 0, a: 3, b: 9, data: 247 }],
+  ['Rút trùng số', { hidden: 0, rts: 0, a: 5, b: 5, data: 247 }],
+  ['Trạm ẩn', { hidden: 1, rts: 0, a: 3, b: 9, data: 247 }],
+  ['Trạm ẩn, có RTS/CTS', { hidden: 1, rts: 1, a: 3, b: 9, data: 247 }]
+]);
+$('again').onclick = () => { state.seed++; state.a = Math.floor(Math.random() * 16); state.b = Math.floor(Math.random() * 16); sync(); };
+</script>
+</body>
+</html>

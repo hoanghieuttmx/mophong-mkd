@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PSK và QAM dưới nhiễu</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<h1>Vì sao khi tăng M thì QAM vượt M-PSK</h1>
+<p class="sub">Hai chòm sao có cùng năng lượng trung bình và chịu cùng một mẫu nhiễu. Khác nhau duy nhất là cách xếp điểm.</p>
+<div class="controls" id="controls"></div>
+
+<div class="cols">
+  <section class="panel">
+    <h2 id="tP"></h2>
+    <div class="stats" id="sP"></div>
+    <svg id="gP" viewBox="0 0 480 480" role="img" aria-label="Chòm sao PSK có nhiễu"></svg>
+  </section>
+  <section class="panel">
+    <h2 id="tQ"></h2>
+    <div class="stats" id="sQ"></div>
+    <svg id="gQ" viewBox="0 0 480 480" role="img" aria-label="Chòm sao QAM có nhiễu"></svg>
+  </section>
+</div>
+<div class="legend" style="margin:0 0 16px">
+  <span><i style="background:var(--c1)"></i>Quyết định đúng</span>
+  <span><i style="background:var(--bad)"></i>Dấu × là quyết định sai</span>
+  <span><i style="background:var(--c2);height:4px;vertical-align:4px"></i>Khoảng cách nhỏ nhất d<sub>min</sub></span>
+</div>
+
+<section class="panel">
+  <h2>Khi M tăng gấp 4</h2>
+  <table>
+    <thead><tr><th>M</th><th>PSK: 2 sin(π/M)</th><th>QAM: √(6/(M − 1))</th><th>QAM lợi hơn</th></tr></thead>
+    <tbody id="tbl"></tbody>
+  </table>
+</section>
+
+<section class="panel note">
+  <h2>Điều cần nhớ</h2>
+  <ul>
+    <li>PSK xếp điểm trên một đường tròn: d<sub>min</sub> giảm cỡ 1/M. QAM rải trên mặt phẳng: chỉ giảm cỡ 1/√M.</li>
+    <li>d<sub>min</sub> lớn hơn thì nhiễu khó đẩy điểm thu sang ô bên cạnh.</li>
+    <li>M = 4 thì hai kiểu trùng nhau. Cái giá của QAM là biên độ thay đổi, nên cần khuếch đại tuyến tính.</li>
+  </ul>
+</section>
+</main>
+<script src="chung.js"></script>
+<script>
+const N = 800, S = 150;
+const state = { M: 16, snr: 18 };
+const rng = random(3);
+const data = Array.from({ length: N }, () => ({ u: rng.u(), n: [rng.gauss(), rng.gauss()] }));
+
+// Hai chòm sao cùng năng lượng trung bình Es = 1
+const psk = M => Array.from({ length: M }, (_, m) => {
+  const a = Math.PI / M + 2 * Math.PI * m / M;
+  return [Math.cos(a), Math.sin(a)];
+});
+function qam(M) {
+  const L = Math.sqrt(M), k = Math.sqrt(1.5 / (M - 1)), out = [];
+  for (let i = 0; i < L; i++) for (let q = 0; q < L; q++) out.push([k * (2 * i - L + 1), k * (2 * q - L + 1)]);
+  return out;
+}
+const dPsk = M => 2 * Math.sin(Math.PI / M), dQam = M => Math.sqrt(6 / (M - 1));
+
+function run(pts, snrDb) {
+  const sigma = Math.sqrt(10 ** (-snrDb / 10) / 2);
+  return data.map(d => {
+    const k = Math.floor(d.u * pts.length), z = [pts[k][0] + sigma * d.n[0], pts[k][1] + sigma * d.n[1]];
+    let best = 0, min = Infinity;
+    pts.forEach((p, j) => { const e = (p[0] - z[0]) ** 2 + (p[1] - z[1]) ** 2; if (e < min) { min = e; best = j; } });
+    return { z, ok: best === k };
+  });
+}
+
+function draw(kind, pts, res, pair) {
+  const X = v => 240 + S * v, Y = v => 240 - S * v;
+  let h = line(0, 240, 480, 240, 'stroke="var(--axis)"') + line(240, 0, 240, 480, 'stroke="var(--axis)"') + text(474, 232, 'I', 'text-anchor="end"') + text(248, 16, 'Q');
+  if (kind === 'P') h += `<circle cx="240" cy="240" r="${S}" fill="none" stroke="var(--grid)"/>`;
+  let good = '', bad = '';
+  for (const p of res) {
+    const at = X(p.z[0]).toFixed(1) + ' ' + Y(p.z[1]).toFixed(1);
+    if (p.ok) good += `M${at}h0`; else bad += `M${at}m-3 -3l6 6m0 -6l-6 6`;
+  }
+  h += `<path d="${good}" stroke="var(--c1)" stroke-width="5" stroke-linecap="round" opacity=".5"/><path d="${bad}" stroke="var(--bad)" stroke-width="1.8" fill="none"/>`;
+  for (const p of pts) h += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${state.M > 16 ? 3 : 5}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
+  const [a, b] = pair.map(k => pts[k]);
+  h += line(X(a[0]), Y(a[1]), X(b[0]), Y(b[1]), 'stroke="var(--c2)" stroke-width="4" stroke-linecap="round"');
+  $('g' + kind).innerHTML = h;
+}
+
+function render() {
+  const { M, snr } = state, p = psk(M), q = qam(M);
+  const rp = run(p, snr), rq = run(q, snr), bad = r => num(100 * r.filter(x => !x.ok).length / N, 1) + '%';
+  $('tP').textContent = M + '-PSK';
+  $('tQ').textContent = M + '-QAM';
+  $('sP').innerHTML = stats([['d<sub>min</sub>', num(dPsk(M), 3)], ['Symbol sai', bad(rp)]]);
+  $('sQ').innerHTML = stats([['d<sub>min</sub>', num(dQam(M), 3)], ['Symbol sai', bad(rq)]]);
+  draw('P', p, rp, [0, 1]);
+  draw('Q', q, rq, [M - 1, M - 1 - Math.sqrt(M)]);
+  $('tbl').innerHTML = [4, 16, 64].map(m => `<tr class="${m === M ? 'on' : ''}"><td>${m}</td><td>${num(dPsk(m), 3)}</td><td>${num(dQam(m), 3)}</td><td>${num(20 * Math.log10(dQam(m) / dPsk(m)), 1)} dB</td></tr>`).join('');
+}
+controls(state, [
+  { k: 'M', label: 'Số điểm M', options: [[4, '4'], [16, '16'], [64, '64']] },
+  { k: 'snr', label: 'SNR (Es/N0)', min: 5, max: 35, fmt: v => v + ' dB' }
+], render, [
+  ['M = 4: như nhau', { M: 4, snr: 10 }],
+  ['M = 16: PSK sai nhiều hơn', { M: 16, snr: 18 }],
+  ['M = 64: PSK gần như hỏng', { M: 64, snr: 25 }]
+]);
+</script>
+</body>
+</html>

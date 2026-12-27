@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mô phỏng ôn thi Mạng không dây</title>
+<link rel="stylesheet" href="style.css">
+<style>
+main { max-width: 860px; }
+h1 { font-size: 32px; margin-top: 16px; }
+section { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 4px 24px; border-top: 1px solid var(--axis); padding: 16px 0 8px; }
+h2 { font-size: 15px; padding-top: 8px; }
+#list { margin-top: 24px; }
+section a { display: block; text-decoration: none; padding: 8px 12px; margin: 0 -12px; border-radius: 8px; }
+section a:hover, section a:focus-visible { background: var(--grid); }
+section b { display: block; font-size: 18px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--axis); }
+@media (max-width: 640px) { section { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+<h1>Mô phỏng ôn thi Mạng không dây</h1>
+<p>Mỗi trang trả lời một câu hỏi lý thuyết bằng hình chạy được. Kéo thanh trượt, hoặc bấm các nút “Thử ngay” để nạp sẵn tình huống và số liệu bài tập.</p>
+<div id="list"></div>
+</main>
+<script src="chung.js"></script>
+<script>
+const chapters = [...new Set(PAGES.map(p => p.ch))];
+$('list').innerHTML = chapters.map(ch => `<section><h2>${ch}</h2><div>${PAGES.filter(p => p.ch === ch)
+  .map(p => `<a href="${p.f}"><b>${p.t}</b><span class="sub">${p.q}</span></a>`).join('')}</div></section>`).join('');
+</script>
+</body>
+</html>

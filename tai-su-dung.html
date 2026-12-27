@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tái sử dụng tần số</title>
+<link rel="stylesheet" href="style.css">
+<style>#g { cursor: crosshair; touch-action: pan-y; }</style>
+</head>
+<body>
+<main>
+<h1>Tái sử dụng tần số trong mạng tế bào</h1>
+<p class="sub">Các ô cùng số dùng cùng tần số. N lớn thì các ô đồng kênh ở xa nhau, ít nhiễu, nhưng mỗi ô được ít kênh hơn.</p>
+<div class="controls" id="controls"></div>
+
+<div class="cols">
+  <section class="panel">
+    <svg id="g" viewBox="0 0 560 560" role="img" aria-label="Bản đồ ô lục giác, các ô đồng kênh được tô màu"></svg>
+    <div class="legend"><span><i style="background:var(--c1)"></i>Ô đang phục vụ</span><span><i style="background:var(--c2)"></i>6 ô đồng kênh gần nhất</span><span><i style="background:var(--ink);border-radius:50%"></i>Điện thoại, bấm trong ô xanh để dời</span></div>
+  </section>
+  <div>
+    <section class="panel">
+      <div class="stats" id="st"></div>
+      <p id="say" style="margin:0"></p>
+    </section>
+    <section class="panel">
+      <h2>So sánh các giá trị N</h2>
+      <table><thead><tr><th>N</th><th>D/R</th><th>Kênh mỗi ô</th><th>C/I, 1 ô nhiễu</th><th>C/I, 6 ô nhiễu</th></tr></thead><tbody id="tbl"></tbody></table>
+      <p class="sub" style="margin:8px 0 0">Tính tại rìa ô theo công thức gần đúng. Số in đậm là đạt mức 18 dB.</p>
+    </section>
+  </div>
+</div>
+
+<section class="panel note">
+  <h2>Điều cần nhớ</h2>
+  <ul>
+    <li>D = R√(3N). N hợp lệ khi viết được thành i² + ij + j²: 1, 3, 4, 7, 9, 12, 13…</li>
+    <li>Đi thi phải ghi rõ giả thiết xét 1 hay 6 ô nhiễu. Với n = 4 và yêu cầu 18 dB: xét 1 ô thì N = 3, xét 6 ô thì N = 7.</li>
+    <li>n nhỏ hơn (suy hao yếu hơn) thì nhiễu đi xa hơn, phải chọn N lớn hơn.</li>
+  </ul>
+</section>
+</main>
+<script src="chung.js"></script>
+<script>
+const IJ = { 1: [1, 0], 3: [1, 1], 4: [2, 0], 7: [2, 1], 9: [3, 0], 12: [2, 2], 13: [3, 1] };
+const state = { N: 7, n: 4, R: 1.6, K: 395, p: [0, -1] };       // p: vị trí điện thoại, đơn vị R
+const Q3 = Math.sqrt(3), mod = (a, m) => ((a % m) + m) % m;
+const center = (q, r) => [Q3 * (q + r / 2), 1.5 * r];           // toạ độ trục lục giác -> đơn vị R
+
+// Số hiệu tần số: hai ô trùng số khi hiệu vị trí là tổ hợp nguyên của hai véc-tơ đồng kênh
+function channelKey(q, r, N) {
+  const [i, j] = IJ[N];
+  return mod(q * (i + j) + r * j, N) + ',' + mod(i * r - j * q, N);
+}
+// 6 ô đồng kênh gần nhất: xoay (i, j) từng bước 60°
+function firstTier(N) {
+  let [q, r] = IJ[N];
+  return Array.from({ length: 6 }, () => { const c = [q, r]; [q, r] = [-r, q + r]; return c; });
+}
+// Tỉ số C/I thật tại vị trí p, cộng nhiễu của 6 ô
+function ci(p, N, n) {
+  const d = c => Math.max(.05, Math.hypot(p[0] - c[0], p[1] - c[1]));
+  return 10 * Math.log10(d([0, 0]) ** -n / firstTier(N).reduce((s, c) => s + d(center(...c)) ** -n, 0));
+}
+const approx = (N, n, i0) => 5 * n * Math.log10(3 * N) - 10 * Math.log10(i0);
+const scale = () => 270 / (Math.sqrt(3 * state.N) + 1);
+
+function render() {
+  const { N, n, R, K, p } = state, S = scale(), at = c => [280 + S * c[0], 280 + S * c[1]];
+  const hex = c => Array.from({ length: 6 }, (_, k) => { const a = Math.PI / 6 + k * Math.PI / 3; return at([c[0] + Math.cos(a), c[1] + Math.sin(a)]).map(v => v.toFixed(1)).join(','); }).join(' ');
+  const cells = [], tier = firstTier(N).map(String), names = {};
+  for (let q = -14; q <= 14; q++) for (let r = -14; r <= 14; r++) cells.push({ q, r, c: center(q, r) });
+  cells.sort((a, b) => Math.hypot(...a.c) - Math.hypot(...b.c));
+  let h = '', labels = '', count = 0;
+  for (const { q, r, c } of cells) {
+    const [x, y] = at(c), key = channelKey(q, r, N);
+    names[key] = names[key] || ++count;
+    if (x < -S || x > 560 + S || y < -S || y > 560 + S) continue;
+    const own = !q && !r, co = tier.includes(q + ',' + r), same = key === channelKey(0, 0, N);
+    h += `<polygon points="${hex(c)}" fill="var(${own ? '--c1' : same ? '--c2' : '--surface'})" fill-opacity="${own ? .45 : co ? .6 : same ? .2 : 1}" stroke="var(--axis)" stroke-width="1.5"/>`;
+    labels += text(x, y + 5, names[key], `text-anchor="middle" ${same ? 'class="v"' : ''} style="font-size:${Math.min(18, S * .6)}px${same ? ';paint-order:stroke;stroke:var(--surface);stroke-width:4px' : ''}"`);
+  }
+  const [mx, my] = at(p), far = at(center(...firstTier(N)[0]));
+  for (const c of firstTier(N)) { const [x, y] = at(center(...c)); h += line(x, y, mx, my, 'stroke="var(--c2)" stroke-width="1.5" stroke-dasharray="4 4"'); }
+  h += line(280, 280, mx, my, 'stroke="var(--c1)" stroke-width="3"') + line(280, 280, ...far, 'stroke="var(--ink)" stroke-width="1.5"');
+  h += text((280 + far[0]) / 2 + 6, (280 + far[1]) / 2 - 6, 'D', 'class="v" style="font-size:18px;paint-order:stroke;stroke:var(--surface);stroke-width:4px"');
+  h += labels + `<circle cx="${mx}" cy="${my}" r="8" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/>`;
+  $('g').innerHTML = h;
+
+  const real = ci(p, N, n);
+  $('st').innerHTML = stats([['D = R√(3N)', num(R * Math.sqrt(3 * N), 1) + ' km'], ['Kênh mỗi ô, K/N', num(Math.floor(K / N), 0)], ['C/I tại điện thoại', num(real, 1) + ' dB'], ['Công thức, rìa ô', num(approx(N, n, 6), 1) + ' dB']]);
+  $('say').textContent = `Điện thoại cách trạm ${num(Math.hypot(...p) * R, 2)} km. ` + (real >= 18 ? 'C/I đạt mức 18 dB.' : 'C/I dưới mức 18 dB.') + (Math.hypot(...p) > .95 ? ' Ở đỉnh ô, giá trị thật thấp hơn công thức vì vài ô nhiễu ở gần hơn D.' : '');
+  const cell = v => v >= 18 ? `<b>${num(v, 1)}</b>` : num(v, 1);
+  $('tbl').innerHTML = Object.keys(IJ).map(m => `<tr class="${+m === N ? 'on' : ''}"><td>${m}</td><td>${num(Math.sqrt(3 * m), 2)}</td><td>${Math.floor(K / m)}</td><td>${cell(approx(m, n, 1))}</td><td>${cell(approx(m, n, 6))}</td></tr>`).join('');
+}
+controls(state, [
+  { k: 'N', label: 'Hệ số tái sử dụng N', options: Object.keys(IJ).map(k => [k, k]) },
+  { k: 'n', label: 'Số mũ suy hao n', min: 2, max: 5, step: .1, fmt: v => num(v, 1) },
+  { k: 'R', label: 'Bán kính ô R', min: .5, max: 5, step: .1, fmt: v => num(v, 1) + ' km' },
+  { k: 'K', label: 'Tổng số kênh K', min: 50, max: 1000, step: 5 }
+], render, [
+  ['Bài 11.1a', { N: 7, R: 1.6, K: 395 }], ['Bài 11.1b', { N: 12, R: 2, K: 480 }],
+  ['Bài 11.2: N = 3', { N: 3, n: 4 }], ['Bài 11.2: N = 7', { N: 7, n: 4 }]
+]);
+const move = e => {
+  const v = toView($('g'), e), S = scale();
+  let x = (v.x - 280) / S, y = (v.y - 280) / S, k = 0;
+  for (let a = 0; a < 6; a++) k = Math.max(k, (x * Math.cos(a * Math.PI / 3) + y * Math.sin(a * Math.PI / 3)) / (Q3 / 2));
+  if (k > 1) { x /= k; y /= k; }       // kéo ra ngoài thì giữ ở biên ô
+  state.p = [x, y];
+  render();
+};
+$('g').onpointerdown = move;
+$('g').onpointermove = e => { if (e.buttons) move(e); };
+</script>
+</body>
+</html>
