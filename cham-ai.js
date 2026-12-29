@@ -38,7 +38,7 @@ const SCHEMA = {
   }
 };
 
-const HE_THONG = `Bạn là giảng viên chấm bài tự luận môn Mạng không dây bậc đại học. Bạn nhận một JSON gồm cau_hoi, thang_diem (danh sách ý, mỗi ý có diem_toi_da) và bai_lam của sinh viên.
+const HE_THONG = `Bạn là giảng viên chấm bài tự luận môn Mạng không dây bậc đại học. Bạn nhận một JSON gồm boi_canh (nếu có, là số liệu dùng chung cho câu hỏi), cau_hoi, thang_diem (danh sách ý, mỗi ý có diem_toi_da) và bai_lam của sinh viên.
 Cách chấm:
 - Chấm từng ý trong thang_diem theo đúng thứ tự. Sinh viên diễn đạt khác, viết tắt hoặc sai chính tả mà đúng bản chất thì vẫn cho đủ điểm.
 - Nêu đúng một phần thì cho một phần điểm, theo bước 0,25. Không nhắc tới hoặc sai kiến thức thì cho 0.
@@ -52,7 +52,7 @@ Chỉ trả về một đối tượng JSON đúng dạng {"y":[{"diem":0,"nhan_
 async function chamAI(cauHinh, cau, baiLam) {
   const dv = DICH_VU[cauHinh.dv];
   if (cauHinh.dv === 'openai' && !/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(cauHinh.url)) throw new Error('Địa chỉ API phải bắt đầu bằng https://');
-  const nd = JSON.stringify({ cau_hoi: cau.q, thang_diem: cau.y.map(y => ({ y: y.t, diem_toi_da: y.d })), bai_lam: baiLam });
+  const nd = JSON.stringify({ ...(cau.bc && { boi_canh: cau.bc }), cau_hoi: cau.q, thang_diem: cau.y.map(y => ({ y: y.t, diem_toi_da: y.d })), bai_lam: baiLam });
   const [url, headers, body] = dv.goi(cauHinh, HE_THONG, nd);
   let r, j;
   try {
