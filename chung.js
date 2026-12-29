@@ -54,11 +54,15 @@ function controls(state, defs, render, presets = []) {
   return sync;
 }
 
-// Thanh đầu trang và liên kết trang trước, trang sau
+// Thanh đầu trang, liên kết trang trước và trang sau, hai nút mở popup công thức và máy tính
 (() => {
   const i = PAGES.findIndex(p => p.f === location.pathname.split('/').pop());
-  if (i < 0) return;
-  const link = (p, t) => p ? `<a href="${p.f}">${t(p.t)}</a>` : '<span></span>';
-  document.body.insertAdjacentHTML('afterbegin', `<nav class="top"><div><a href="index.html">← Trang chủ</a><a href="on-tap.html?c=${parseInt(PAGES[i].ch.slice(7))}">Câu hỏi ôn tập ${PAGES[i].ch.split('.')[0].toLowerCase()} →</a></div></nav>`);
-  document.querySelector('main').insertAdjacentHTML('afterend', `<nav class="bottom">${link(PAGES[i - 1], t => '← ' + t)}${link(PAGES[i + 1], t => t + ' →')}</nav>`);
+  if (i >= 0) {
+    const link = (p, t) => p ? `<a href="${p.f}">${t(p.t)}</a>` : '<span></span>';
+    document.body.insertAdjacentHTML('afterbegin', `<nav class="top"><div><a href="index.html">← Trang chủ</a><a href="on-tap.html?c=${parseInt(PAGES[i].ch.slice(7))}">Câu hỏi ôn tập ${PAGES[i].ch.split('.')[0].toLowerCase()} →</a></div></nav>`);
+    document.querySelector('main').insertAdjacentHTML('afterend', `<nav class="bottom">${link(PAGES[i - 1], t => '← ' + t)}${link(PAGES[i + 1], t => t + ' →')}</nav>`);
+  }
+  if (!document.querySelector('.top')) document.body.insertAdjacentHTML('afterbegin', '<nav class="top"><div></div></nav>');
+  document.querySelector('.top div').insertAdjacentHTML('beforeend', '<span class="mo"><button type="button" data-mo="cc-ct" aria-expanded="false">Công thức</button><button type="button" data-mo="cc-mt" aria-expanded="false">Máy tính</button></span>');
+  document.body.append(Object.assign(document.createElement('script'), { src: 'cong-cu.js' }));
 })();
