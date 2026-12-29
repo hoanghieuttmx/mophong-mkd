@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mô phỏng ôn thi Mạng không dây</title>
+<title>Ôn thi Mạng không dây</title>
 <link rel="stylesheet" href="style.css">
 <style>
 main { max-width: 860px; }
@@ -11,6 +11,9 @@ h1 { font-size: 32px; margin-top: 16px; }
 section { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 4px 24px; border-top: 1px solid var(--axis); padding: 16px 0 8px; }
 h2 { font-size: 15px; padding-top: 8px; }
 #list { margin-top: 24px; }
+.on { display: block; margin-top: 20px; padding: 14px 16px; text-decoration: none; background: var(--surface); border: 1px solid var(--axis); border-radius: 10px; }
+.on:hover, .on:focus-visible { border-color: var(--ink); }
+.on b { display: block; font-size: 20px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--axis); }
 section a { display: block; text-decoration: none; padding: 8px 12px; margin: 0 -12px; border-radius: 8px; }
 section a:hover, section a:focus-visible { background: var(--grid); }
 section b { display: block; font-size: 18px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--axis); }
@@ -19,8 +22,9 @@ section b { display: block; font-size: 18px; text-decoration: underline; text-un
 </head>
 <body>
 <main>
-<h1>Mô phỏng ôn thi Mạng không dây</h1>
-<p>Mỗi trang trả lời một câu hỏi lý thuyết bằng hình chạy được. Kéo thanh trượt, hoặc bấm các nút “Thử ngay” để nạp sẵn tình huống và số liệu bài tập.</p>
+<h1>Ôn thi Mạng không dây</h1>
+<p>Mỗi trang mô phỏng trả lời một câu hỏi lý thuyết bằng hình chạy được. Kéo thanh trượt, hoặc bấm các nút “Thử ngay” để nạp sẵn tình huống và số liệu bài tập.</p>
+<a class="on" href="on-tap.html"><b>Câu hỏi ôn tập</b><span class="sub">Trắc nghiệm, tự luận và đề thi thử. Làm xong chấm điểm ngay, tự luận có thể nhờ AI chấm.</span></a>
 <div id="list"></div>
 </main>
 <script src="chung.js"></script>

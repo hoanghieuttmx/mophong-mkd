@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Câu hỏi ôn tập Mạng không dây</title>
+<link rel="stylesheet" href="style.css">
+<style>
+main { max-width: 860px; }
+h1 + .sub { margin-bottom: 20px; }
+sup, sub { line-height: 0; }
+[hidden] { display: none !important; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+legend { padding: 0; }
+textarea { display: block; width: 100%; min-height: 160px; resize: vertical; font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--axis); border-radius: 6px; padding: 10px 12px; }
+input[type=password], input[type=url] { font: inherit; font-size: 15px; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 6px 10px; min-height: 38px; }
+input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--c1); }
+.chinh { background: var(--ink); color: var(--page); border-color: var(--ink); font-weight: 600; }
+button:disabled { opacity: .5; cursor: default; }
+.nut { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; }
+.chuong { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 16px; margin: 8px 0; }
+.chuong label, .lc label, .nho { display: flex; gap: 10px; align-items: center; min-height: 38px; cursor: pointer; }
+.o { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 16px; margin-top: 12px; }
+.o label { display: block; font-size: 14px; color: var(--ink2); }
+.o input, .o select { width: 100%; }
+#ai summary { font-size: 16px; color: var(--ink); }
+.q { font-weight: 600; margin: 2px 0 8px; white-space: pre-line; }
+.lc label { align-items: flex-start; padding: 7px 10px; margin: 0 -10px; border-radius: 6px; }
+.lc input { margin-top: 3px; }
+.lc label:hover { background: var(--grid); }
+.da .lc label { cursor: default; }
+.da .lc label:hover { background: none; }
+.da .lc .dung { box-shadow: inset 3px 0 0 var(--c3); font-weight: 600; }
+.da .lc .sai { box-shadow: inset 3px 0 0 var(--bad); }
+.giai { border-top: 1px solid var(--grid); margin-top: 8px; padding-top: 8px; }
+.lam { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--page); border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; }
+.y { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 4px 12px; border-top: 1px solid var(--grid); padding: 10px 0; }
+.y select { width: 100%; }
+.y .sub { margin-top: 4px; overflow-wrap: anywhere; }
+.loi { color: var(--bad); overflow-wrap: anywhere; }
+.thanh { position: sticky; bottom: 0; background: var(--surface); border: 1px solid var(--axis); border-radius: 10px; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+#kq .to { font-size: 40px; font-weight: 700; line-height: 1.2; }
+</style>
+</head>
+<body>
+<nav class="top"><div><a href="index.html">← Trang chủ</a><span class="sub">Ôn tập</span></div></nav>
+<main>
+<h1>Câu hỏi ôn tập</h1>
+<p class="sub">Trắc nghiệm được chấm ngay khi nộp. Tự luận chấm bằng AI nếu bạn có khoá API, hoặc tự chấm theo đáp án từng ý.</p>
+
+<section id="chon">
+  <div class="panel">
+    <h2>Luyện theo chương</h2>
+    <fieldset><legend class="sub">Chọn chương muốn ôn</legend><div class="chuong" id="chuong"></div></fieldset>
+    <button type="button" id="het">Bỏ chọn hết</button>
+    <div class="o">
+      <div><label for="soTN">Số câu trắc nghiệm, đúng/sai</label><select id="soTN"><option>0</option><option>5</option><option selected>10</option><option>20</option><option>40</option></select></div>
+      <div><label for="soTL">Số câu tự luận</label><select id="soTL"><option>0</option><option>1</option><option selected>2</option><option>3</option><option>5</option><option>10</option></select></div>
+    </div>
+    <p id="loiChon" class="loi" role="alert"></p>
+    <div class="nut"><button type="button" class="chinh" id="batDau">Bắt đầu làm</button><button type="button" id="lamTiep" hidden>Làm tiếp bài đang dở</button></div>
+  </div>
+  <div class="panel">
+    <h2>Đề thi thử tự luận</h2>
+    <p class="sub">5 câu, mỗi câu hai ý A và B, 2 điểm mỗi câu. Nên tự bấm giờ 90 phút.</p>
+    <div class="nut" id="deThi"></div>
+  </div>
+</section>
+
+<details class="panel" id="ai">
+  <summary><b>Chấm tự luận bằng AI</b> <span class="sub" id="aiTT"></span></summary>
+  <div class="o">
+    <div><label for="dv">Dịch vụ</label><select id="dv"></select></div>
+    <div><label for="khoa">Khoá API</label><input type="password" id="khoa" autocomplete="off" spellcheck="false"></div>
+    <div><label for="model">Model</label><input type="text" id="model" list="goiY" autocomplete="off" spellcheck="false"><datalist id="goiY"></datalist></div>
+    <div id="oUrl"><label for="url">Địa chỉ API</label><input type="url" id="url" autocomplete="off" spellcheck="false"></div>
+  </div>
+  <label class="nho"><input type="checkbox" id="nho"> Nhớ khoá trên máy này</label>
+  <p class="sub"><a id="layKhoa" target="_blank" rel="noopener">Lấy khoá API ở đây</a>. <span id="ghiChu"></span></p>
+  <p class="sub">Khoá, câu hỏi và bài làm chỉ gửi thẳng tới dịch vụ bạn chọn. Nếu không tích “Nhớ khoá”, khoá bị xoá khi đóng tab. Đừng tích trên máy dùng chung, và đừng viết khoá vào mã nguồn trên GitHub.</p>
+  <button type="button" id="xoaKhoa">Xoá khoá đã nhập</button>
+</details>
+
+<section id="bai" hidden></section>
+</main>
+<script src="chung.js"></script>
+<script src="cau-hoi.js"></script>
+<script src="cham-ai.js"></script>
+<script>
+const theoId = Object.fromEntries(CAU.map(c => [c.id, c]));
+const laTL = c => !!c.y;
+const esc = s => String(s).replace(/[&<>"]/g, k => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[k]));
+const dep = s => esc(s).replace(/\^(?:\(([^)]*)\)|(−?\w+(?:,\d+)?))/g, (_, a, b) => `<sup>${a || b}</sup>`).replace(/_([A-Za-z0-9]+)/g, '<sub>$1</sub>');
+const so = v => String(Math.round(v * 100) / 100).replace('.', ',');
+const cong = ds => ds.reduce((a, b) => a + b, 0);
+const tron = ds => { const a = [...ds]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const doc = (kho, k) => { try { return JSON.parse(kho.getItem(k)); } catch { return null; } };
+const ghi = (kho, k, v) => { try { v === null ? kho.removeItem(k) : kho.setItem(k, JSON.stringify(v)); } catch { /* trình duyệt chặn lưu thì vẫn làm bài được */ } };
+
+/* ---------- Khoá AI ---------- */
+let ai = { dv: 'gemini', rieng: {}, ...(doc(sessionStorage, 'mkd-ai') || doc(localStorage, 'mkd-ai')) };
+if (!DICH_VU[ai.dv]) ai.dv = 'gemini';
+$('nho').checked = !!doc(localStorage, 'mkd-ai');
+$('dv').innerHTML = Object.entries(DICH_VU).map(([k, d]) => `<option value="${k}">${d.ten}</option>`).join('');
+const cauHinh = () => { const d = DICH_VU[ai.dv], r = ai.rieng[ai.dv] || {}; return { dv: ai.dv, khoa: r.khoa || '', model: r.model || d.model, url: r.url || d.url || '' }; };
+function hienAI() {
+  const c = cauHinh(), d = DICH_VU[c.dv];
+  $('dv').value = c.dv; $('khoa').value = c.khoa; $('model').value = c.model; $('url').value = c.url;
+  $('oUrl').hidden = !d.url;
+  $('goiY').innerHTML = d.goiY.map(m => `<option value="${m}">`).join('');
+  $('layKhoa').href = d.layKhoa; $('ghiChu').textContent = d.ghiChu;
+  hienTT();
+}
+const hienTT = () => { const c = cauHinh(); $('aiTT').textContent = c.khoa ? `đã có khoá ${DICH_VU[c.dv].ten}` : 'chưa có khoá, bấm để nhập'; };
+const luuAI = () => { const nho = $('nho').checked; ghi(localStorage, 'mkd-ai', nho ? ai : null); ghi(sessionStorage, 'mkd-ai', nho ? null : ai); hienTT(); };
+$('dv').onchange = () => { ai.dv = $('dv').value; luuAI(); hienAI(); };
+for (const k of ['khoa', 'model', 'url']) $(k).oninput = () => { ai.rieng[ai.dv] = { ...ai.rieng[ai.dv], [k]: $(k).value.trim() }; luuAI(); };
+$('nho').onchange = luuAI;
+$('xoaKhoa').onclick = () => { ai.rieng = {}; $('nho').checked = false; ghi(localStorage, 'mkd-ai', null); ghi(sessionStorage, 'mkd-ai', null); hienAI(); };
+hienAI();
+
+/* ---------- Bài đang làm ----------
+   { cau: [id], tt: {id: thứ tự đáp án}, lam: {id: lựa chọn hoặc bài viết}, nop, diem: {id: [điểm từng ý, null = chưa chấm]}, nx: {id: {y, chung}} } */
+let bai = doc(localStorage, 'mkd-bai');
+if (!bai?.cau?.length || bai.cau.some(id => !theoId[id])) bai = null;
+const luu = () => ghi(localStorage, 'mkd-bai', bai);
+const daLam = id => laTL(theoId[id]) ? !!(bai.lam[id] || '').trim() : bai.lam[id] !== undefined;
+const toiDa = id => laTL(theoId[id]) ? cong(theoId[id].y.map(y => y.d)) : 1;
+// Điểm của một câu, null nếu câu tự luận chưa chấm đủ ý
+const diemCau = id => {
+  if (!laTL(theoId[id])) return bai.lam[id] === theoId[id].dung ? 1 : 0;
+  return bai.diem[id].includes(null) ? null : cong(bai.diem[id]);
+};
+
+function taoBai(ids) {
+  bai = { cau: ids, tt: {}, lam: {}, nop: false, diem: {}, nx: {} };
+  for (const id of ids) { delete loiCham[id]; const c = theoId[id]; if (c.o) bai.tt[id] = c.loai === 'ds' ? [0, 1] : tron([0, 1, 2, 3]); }
+  luu(); hienBai();
+}
+
+function hienChon() {
+  $('chon').hidden = false; $('bai').hidden = true;
+  $('lamTiep').hidden = !bai;
+  $('lamTiep').textContent = bai?.nop ? 'Xem lại bài vừa nộp' : 'Làm tiếp bài đang dở';
+  scrollTo(0, 0);
+}
+
+const TEN_LOAI = { tn: 'Trắc nghiệm', ds: 'Đúng hay sai', tl: 'Tự luận', de: 'Tự luận' };
+const nhan = (id, i) => { const c = theoId[id]; return `Câu ${i + 1}. ${TEN_LOAI[c.loai]}${c.loai === 'de' ? '' : ` · Chương ${c.c}: ${CHUONG[c.c]}`} · ${so(toiDa(id))} điểm`; };
+const linkMP = c => c.mp ? ` <a href="${c.mp}">Xem mô phỏng</a>` : '';
+
+function theCau(id, i) {
+  const c = theoId[id], n = bai.nop;
+  if (laTL(c)) return n ? theTuLuan(id, i) : `<div class="panel" id="c-${id}"><p class="sub">${nhan(id, i)}</p><label class="q" style="display:block" for="t-${id}">${dep(c.q)}</label><textarea id="t-${id}" data-tl="${id}" placeholder="Viết 3 đến 5 ý. Công thức gõ bằng chữ thường, ví dụ 10log10(4) = 6 dB.">${esc(bai.lam[id] || '')}</textarea></div>`;
+  const chon = bai.lam[id];
+  const lc = bai.tt[id].map((k, j) => {
+    const lop = !n ? '' : k === c.dung ? 'dung' : k === chon ? 'sai' : '';
+    const them = !n ? '' : k === c.dung ? (k === chon ? ' ✓ bạn chọn đúng' : ' ← đáp án đúng') : k === chon ? ' ✗ bạn chọn' : '';
+    return `<label class="${lop}"><input type="radio" name="r-${id}" value="${k}" data-tn="${id}" ${k === chon ? 'checked' : ''} ${n ? 'disabled' : ''}><span>${c.loai === 'ds' ? '' : 'ABCD'[j] + '. '}${dep(c.o[k])}<span class="sub">${them}</span></span></label>`;
+  }).join('');
+  const giai = n ? `<p class="giai">${chon === undefined ? '<b>Bạn bỏ trống câu này.</b> ' : ''}${dep(c.e)}${linkMP(c)}</p>` : '';
+  return `<div class="panel ${n ? 'da' : ''}" id="c-${id}"><p class="sub">${nhan(id, i)}</p><fieldset><legend class="q">${dep(c.q)}</legend><div class="lc">${lc}</div></fieldset>${giai}</div>`;
+}
+
+const dangCham = new Set(), loiCham = {};
+function theTuLuan(id, i) {
+  const c = theoId[id], lam = (bai.lam[id] || '').trim(), nx = bai.nx[id], d = diemCau(id), dang = dangCham.has(id);
+  const buoc = m => Array.from({ length: m * 4 + 1 }, (_, k) => k / 4);
+  return `<div class="panel" id="c-${id}"><p class="sub">${nhan(id, i)}</p><p class="q">${dep(c.q)}</p>
+    <p class="sub">Bài làm của bạn</p><div class="lam">${lam ? esc(lam) : '<span class="sub">Bỏ trống</span>'}</div>
+    <p><b>${d === null ? 'Chưa chấm' : `${so(d)}/${so(toiDa(id))} điểm`}</b> <span class="sub">${nx ? 'AI chấm có thể nhầm, bạn sửa được điểm từng ý bên dưới.' : lam ? 'So bài làm với đáp án rồi chọn điểm cho từng ý, hoặc để AI chấm.' : ''}</span></p>
+    ${c.y.map((y, k) => `<div class="y"><div><select data-y="${id}" data-k="${k}" aria-label="Điểm ý ${k + 1}" ${dang ? 'disabled' : ''}><option value="">?/${so(y.d)}</option>${buoc(y.d).map(v => `<option value="${v}" ${bai.diem[id][k] === v ? 'selected' : ''}>${so(v)}/${so(y.d)}</option>`).join('')}</select></div><div>${dep(y.t)}${nx?.y[k] ? `<div class="sub"><b>AI:</b> ${esc(nx.y[k])}</div>` : ''}</div></div>`).join('')}
+    ${nx?.chung ? `<p class="giai"><b>Nhận xét của AI:</b> ${esc(nx.chung)}</p>` : ''}
+    ${loiCham[id] ? `<p class="loi" role="alert">${esc(loiCham[id])}</p>` : ''}
+    ${lam || c.mp ? `<div class="nut">${lam ? `<button type="button" data-cham="${id}" ${dang ? 'disabled' : ''}>${dang ? 'Đang chấm…' : nx ? 'Chấm lại bằng AI' : 'Chấm bằng AI'}</button>` : ''}${linkMP(c)}</div>` : ''}</div>`;
+}
+
+function hienBai() {
+  $('chon').hidden = true; $('bai').hidden = false;
+  $('bai').innerHTML = (bai.nop ? '<div class="panel" id="kq"></div>' : '') + bai.cau.map(theCau).join('')
+    + (bai.nop ? '' : '<div class="thanh"><span id="tienDo" role="status"></span><span class="nut" style="margin:0"><button type="button" data-v="thoat">Chọn đề khác</button><button type="button" class="chinh" data-v="nop">Nộp bài</button></span></div>');
+  bai.nop ? hienKQ() : hienTienDo();
+  $('bai').scrollIntoView();
+}
+const hienTienDo = () => { $('tienDo').textContent = `Đã làm ${bai.cau.filter(daLam).length}/${bai.cau.length} câu`; };
+
+function hienKQ() {
+  const tn = bai.cau.filter(id => !laTL(theoId[id])), tl = bai.cau.filter(id => laTL(theoId[id]));
+  const xong = bai.cau.filter(id => diemCau(id) !== null), cho = bai.cau.length - xong.length;
+  const canAI = tl.filter(id => daLam(id) && diemCau(id) === null), tlXong = tl.filter(id => diemCau(id) !== null);
+  const d10 = xong.length ? cong(xong.map(diemCau)) / cong(xong.map(toiDa)) * 10 : null, yeu = caYeu();
+  $('kq').innerHTML = `<h2>${cho ? 'Điểm tạm tính' : 'Kết quả'}</h2><p class="to" role="status">${d10 === null ? '–' : so(d10)}<span class="sub"> / 10</span></p>
+    ${cho ? `<p>Chưa tính ${cho} câu tự luận đang chờ chấm.</p>` : ''}
+    <div class="stats">${stats([...(tn.length ? [['Trắc nghiệm', `${cong(tn.map(diemCau))}/${tn.length} câu`]] : []), ...(tl.length ? [['Tự luận', tlXong.length ? `${so(cong(tlXong.map(diemCau)))}/${so(cong(tlXong.map(toiDa)))} điểm` : 'chưa chấm']] : [])])}</div>
+    <div class="nut">${canAI.length ? `<button type="button" class="chinh" data-v="chamHet" ${dangCham.size ? 'disabled' : ''}>${dangCham.size ? 'Đang chấm…' : `Chấm ${canAI.length} câu tự luận bằng AI`}</button>` : ''}
+    ${yeu.length ? `<button type="button" data-v="lamLai">Làm lại ${yeu.length} câu chưa đạt</button>` : ''}<button type="button" data-v="thoat">Làm đề khác</button></div>`;
+}
+// Trắc nghiệm sai, hoặc tự luận dưới 70% điểm
+const caYeu = () => bai.cau.filter(id => { const d = diemCau(id); return d !== null && d < toiDa(id) * .7; });
+
+function nop() {
+  const thieu = bai.cau.filter(id => !daLam(id)).length;
+  if (thieu && !confirm(`Còn ${thieu} câu chưa làm. Vẫn nộp bài?`)) return;
+  bai.nop = true;
+  for (const id of bai.cau) if (laTL(theoId[id])) bai.diem[id] = theoId[id].y.map(() => daLam(id) ? null : 0);
+  luu(); hienBai();
+}
+
+const veLai = id => { if (bai.nop && $('c-' + id)) { $('c-' + id).outerHTML = theTuLuan(id, bai.cau.indexOf(id)); hienKQ(); } };
+async function cham(ids) {
+  const c = cauHinh(), b = bai;
+  if (!c.khoa) {
+    $('ai').open = true; $('ai').scrollIntoView({ block: 'center' }); $('khoa').focus();
+    $('aiTT').textContent = 'hãy nhập khoá API rồi bấm chấm lại';
+    return;
+  }
+  const hang = ids.filter(id => !dangCham.has(id));
+  for (const id of hang) { dangCham.add(id); delete loiCham[id]; }
+  for (const id of hang) veLai(id);
+  // Mỗi lúc tối đa 3 câu, để không vượt giới hạn số lượt của gói miễn phí
+  const tho = async () => {
+    for (let id; id = hang.shift();) {
+      try {
+        const k = await chamAI(c, theoId[id], b.lam[id]);
+        b.diem[id] = k.diem; b.nx[id] = { y: k.y, chung: k.chung };
+        if (bai === b) luu();
+      } catch (e) { loiCham[id] = e.message; }
+      dangCham.delete(id); veLai(id);
+    }
+  };
+  await Promise.all([tho(), tho(), tho()]);
+}
+
+/* ---------- Sự kiện ---------- */
+$('bai').addEventListener('input', e => {
+  const t = e.target.dataset;
+  if (t.tl) bai.lam[t.tl] = e.target.value;
+  else if (t.tn) bai.lam[t.tn] = +e.target.value;
+  else return;
+  luu(); hienTienDo();
+});
+$('bai').addEventListener('change', e => {
+  const { y: id, k } = e.target.dataset;
+  if (!id) return;
+  bai.diem[id][k] = e.target.value === '' ? null : +e.target.value;
+  luu(); veLai(id);
+  document.querySelector(`[data-y="${id}"][data-k="${k}"]`).focus({ preventScroll: true });
+});
+$('bai').addEventListener('click', e => {
+  const t = e.target.dataset;
+  if (t.cham) cham([t.cham]);
+  if (t.v === 'nop') nop();
+  if (t.v === 'thoat') hienChon();
+  if (t.v === 'lamLai') taoBai(caYeu());
+  if (t.v === 'chamHet') cham(bai.cau.filter(id => laTL(theoId[id]) && daLam(id) && diemCau(id) === null));
+});
+
+const oChuong = () => [...document.querySelectorAll('#chuong input')];
+const chuongDau = +new URLSearchParams(location.search).get('c');
+$('chuong').innerHTML = Object.entries(CHUONG).map(([k, t]) => `<label><input type="checkbox" value="${k}" ${!CHUONG[chuongDau] || +k === chuongDau ? 'checked' : ''}><span>${k}. ${t}</span></label>`).join('');
+const hienHet = () => { $('het').textContent = oChuong().some(o => o.checked) ? 'Bỏ chọn hết' : 'Chọn tất cả'; };
+$('chuong').onchange = hienHet;
+$('het').onclick = () => { const bat = !oChuong().some(o => o.checked); oChuong().forEach(o => o.checked = bat); hienHet(); };
+$('batDau').onclick = () => {
+  const ch = oChuong().filter(o => o.checked).map(o => +o.value);
+  const lay = (loai, n) => tron(CAU.filter(c => loai.includes(c.loai) && ch.includes(c.c))).slice(0, n).map(c => c.id);
+  const ids = [...lay(['tn', 'ds'], +$('soTN').value), ...lay(['tl'], +$('soTL').value)];
+  $('loiChon').textContent = !ch.length ? 'Hãy chọn ít nhất một chương.' : !ids.length ? 'Hãy chọn ít nhất một câu.' : '';
+  if (ids.length) taoBai(ids);
+};
+$('lamTiep').onclick = hienBai;
+$('deThi').innerHTML = DE_THI.map((_, i) => `<button type="button" data-de="${i + 1}">Làm đề ${i + 1}</button>`).join('');
+$('deThi').onclick = e => { const n = +e.target.dataset.de; if (n) taoBai(CAU.filter(c => c.loai === 'de' && c.c === n).map(c => c.id)); };
+
+// Tải lại trang giữa chừng thì mở đúng bài đang dở; đi từ trang mô phỏng sang thì mở phần chọn chương
+bai && !CHUONG[chuongDau] ? hienBai() : hienChon();
+</script>
+</body>
+</html>

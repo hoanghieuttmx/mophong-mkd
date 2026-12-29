@@ -59,6 +59,6 @@ function controls(state, defs, render, presets = []) {
   const i = PAGES.findIndex(p => p.f === location.pathname.split('/').pop());
   if (i < 0) return;
   const link = (p, t) => p ? `<a href="${p.f}">${t(p.t)}</a>` : '<span></span>';
-  document.body.insertAdjacentHTML('afterbegin', `<nav class="top"><div><a href="index.html">← Tất cả mô phỏng</a><span class="sub">${PAGES[i].ch}</span></div></nav>`);
+  document.body.insertAdjacentHTML('afterbegin', `<nav class="top"><div><a href="index.html">← Trang chủ</a><a href="on-tap.html?c=${parseInt(PAGES[i].ch.slice(7))}">Câu hỏi ôn tập ${PAGES[i].ch.split('.')[0].toLowerCase()} →</a></div></nav>`);
   document.querySelector('main').insertAdjacentHTML('afterend', `<nav class="bottom">${link(PAGES[i - 1], t => '← ' + t)}${link(PAGES[i + 1], t => t + ' →')}</nav>`);
 })();
