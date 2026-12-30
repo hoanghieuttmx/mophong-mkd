@@ -282,14 +282,15 @@ function lyThuyet(ch) {
     [/^- /, ds => `<ul>${ds.map(d => `<li class="muc">${chu(d)}</li>`).join('')}</ul>`],
     [/^\|/, ds => `<div class="muc bang-lt"><table>${ds.map((d, i) => `<tr>${d.replace(/\|\s*$/, '').split('|').map(o => i ? `<td>${chu(o.trim())}</td>` : `<th>${chu(o.trim())}</th>`).join('')}</tr>`).join('')}</table></div>`],
     [/^## /, ds => ds.map(d => `<h4>${chu(d)}</h4>`).join('')],
-    [/^\? /, ds => `<div class="muc hoi"><b>${chu(ds[0])}</b><ul>${ds.slice(1).map(d => `<li>${chu(d.slice(2))}</li>`).join('')}</ul></div>`]
+    [/^\? /, ds => `<div class="muc hoi"><b>${chu(ds[0])}</b><ul>${ds.slice(1).map(d => `<li>${chu(d.slice(2))}</li>`).join('')}</ul></div>`],
+    [/^@ /, ds => `<div class="muc hoi"><b>${chu(ds[0])}</b><ol>${ds.slice(1).map(d => `<li>${chu(d.slice(2))}</li>`).join('')}</ol></div>`]
   ];
   const nhom = [];
   for (const d of LY_THUYET[ch - 1].trim().split('\n')) {
     const loai = LOAI.find(([re]) => re.test(d)), cuoi = nhom.at(-1);
     if (d.startsWith('> ')) cuoi.ds.push(d);
     else if (!loai) nhom.push({ ds: [] });
-    else if (cuoi?.loai === loai && !d.startsWith('? ')) cuoi.ds.push(d.replace(loai[0], ''));
+    else if (cuoi?.loai === loai && !/^[?@] /.test(d)) cuoi.ds.push(d.replace(loai[0], ''));
     else nhom.push({ loai, ds: [d.replace(loai[0], '')] });
   }
   return nhom.map(n => n.loai ? n.loai[1](n.ds) : '').join('')

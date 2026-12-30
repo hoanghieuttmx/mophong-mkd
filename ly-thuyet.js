@@ -2,6 +2,7 @@
 // Mỗi chương là một chuỗi, mỗi dòng một ý:
 //   "## " tiêu đề nhỏ   "- " gạch đầu dòng   "| a | b |" hàng của bảng (hàng đầu là tiêu đề cột, dòng trống ngăn hai bảng)
 //   "? " câu hỏi hay gặp, các dòng "> " ngay sau là ý trả lời
+//   "@ " tên một cơ chế, các dòng "> " ngay sau là các bước theo thứ tự
 // **chữ đậm**; công thức đặt giữa hai dấu $, cách viết xem hàm tex() trong cong-cu.js.
 const LY_THUYET = [
 String.raw`
@@ -265,24 +266,142 @@ String.raw`
 | Thuê bao | HLR, AuC | HLR | HSS | UDM, AUSF |
 | Thoại | Qua MSC | Qua MSC | VoLTE (IMS) | VoNR (IMS) |
 | Chuyển giao | Cứng | Mềm | Cứng, qua X2 | Cứng, qua Xn |
+
+| Cơ chế | 2G (GSM) | 3G (UMTS) | 4G (LTE) | 5G (NR) |
+| Chia kênh cho người dùng | Mỗi người một khe thời gian trên một tần số | Cùng tần số, cùng lúc, mỗi người một mã | Chia lại các khối tần số–thời gian mỗi 1 ms | Như 4G, khe ngắn tới 0,125 ms, thêm chia theo búp sóng |
+| Ai quyết định | BSC; khe được giữ suốt cuộc gọi | RNC; Node B chỉnh công suất nhanh | eNodeB | gNB |
+| Khi kênh xấu đi | Bit sửa lỗi, tăng công suất | Tăng công suất, tăng hệ số trải phổ | Hạ điều chế, thêm mã sửa lỗi, gửi lại (HARQ) | Như 4G, thêm đổi búp sóng |
+| Tránh nhiễu ô bên | Ô kề dùng tần số khác (ví dụ N = 7) | N = 1, mỗi ô một mã xáo trộn | N = 1, hai trạm phối hợp qua X2 | Búp hẹp chỉ hướng vào máy cần phục vụ |
+| Tìm máy đang rỗi | MSC nhắn gọi cả vùng định vị | Như 2G; với dữ liệu là SGSN | MME nhắn gọi cả vùng theo dõi | AMF nhắn gọi; có thêm trạng thái ngủ nhẹ |
 ## 2G GSM
+- **Đường đi của cuộc gọi:** máy → (Um) → BTS → (Abis) → BSC → (A) → MSC → mạng điện thoại cố định.
 - **Ba phân hệ:** máy di động và SIM, BSS (BTS và BSC), NS (MSC và các cơ sở dữ liệu). **Ba giao diện:** Um (vô tuyến), Abis (BTS–BSC), A (BSS–MSC).
 - **HLR** biết thuê bao đang ở MSC nào; **VLR** biết vùng định vị; **AuC** giữ khoá; **EIR** chặn máy bị trộm. A3 để xác thực; A5 chỉ mã hoá đoạn vô tuyến.
-- **Cuộc gọi đến:** MSC cổng → hỏi HLR → chuyển tới MSC phục vụ → nhắn tìm trong cả vùng định vị. Máy chỉ báo vị trí khi đổi vùng định vị, không báo ở từng ô.
+- **Vị trí:** máy chỉ báo khi đổi vùng định vị, không báo ở từng ô.
 - **GMSK:** biên độ không đổi nên dùng được khuếch đại hiệu suất cao, đỡ pin; phổ gọn.
+@ Truyền thoại bằng khe thời gian (TDMA)
+> Bộ mã hoá tiếng nói đổi giọng nói thành bit, thêm bit kiểm soát lỗi, rồi mã hoá bảo mật bằng A5.
+> Bit được điều chế GMSK lên một sóng mang rộng 200 kHz, tốc độ 270,833 kbit/s.
+> Mỗi khung dài 4,615 ms chia thành 8 khe. Mỗi máy chỉ bật máy phát trong khe của mình (0,577 ms), nên một sóng mang chở được 8 cuộc gọi.
+> Đường lên và đường xuống ở hai băng cách nhau 45 MHz. Khung đường lên trễ 3 khe (1,73 ms): máy nghe, đổi tần số, rồi mới phát, nên không phải vừa phát vừa thu.
+> Khe và mạch nối qua MSC được giữ suốt cuộc gọi, kể cả lúc im lặng. Đó là chuyển mạch kênh.
+@ Bật máy: xác thực và ghi vị trí
+> Máy chọn một ô rồi báo vùng định vị cho MSC.
+> Mạng gửi một số ngẫu nhiên. SIM dùng khoá bí mật và thuật toán A3 tính ra đáp số, gửi lại. Khớp với kết quả của AuC thì được vào mạng; khoá bí mật không bao giờ đi qua sóng.
+> Cũng từ khoá đó, hai bên tạo khoá phiên cho A5 để mã hoá đoạn vô tuyến.
+> VLR ghi máy đang ở vùng định vị nào; HLR ghi MSC nào đang phục vụ máy.
+@ Gọi đi
+> Máy gửi yêu cầu xin kênh. Chỉ yêu cầu đầu tiên này phải tranh chấp với máy khác.
+> BSC cấp kênh; mạng xác thực máy; MSC tra VLR xem thuê bao được dùng dịch vụ gì.
+> MSC nối mạch tới số được gọi, BSC giao một khe thoại trong 8 khe cho máy.
+@ Cuộc gọi đến
+> Cuộc gọi từ mạng cố định tới MSC cổng.
+> MSC cổng hỏi HLR: MSC nào đang phục vụ máy này?
+> Cuộc gọi được chuyển tới MSC đó. MSC tra VLR để biết vùng định vị.
+> Mọi ô trong vùng định vị cùng nhắn gọi. Máy trả lời ở ô nào thì được cấp khe ở ô đó.
+@ Chuyển giao cứng
+> Trong các khe rỗi, máy đo sóng của các ô bên cạnh và gửi kết quả về BSC.
+> BSC chọn ô mới và giữ sẵn một khe ở đó. Hai ô thuộc hai BSC khác nhau thì MSC điều hành.
+> Máy nhận lệnh, cắt kênh cũ rồi mới sang tần số và khe mới, nên có một khoảng ngắt rất ngắn.
+> Kênh cũ được giải phóng cho người khác.
 ## 3G UMTS
+- **Đường đi:** máy → (Uu) → Node B → (Iub) → RNC, rồi tách hai lõi: thoại → (Iu-CS) → MSC; dữ liệu → (Iu-PS) → SGSN → GGSN → Internet.
 - **RNC** quản lý tài nguyên vô tuyến, quyết định chuyển giao và kết hợp luồng khi chuyển giao mềm. **Node B** thu phát và điều khiển công suất nhanh. **SGSN** theo dõi máy, **GGSN** nối ra Internet.
+@ Truyền bằng mã (WCDMA)
+> Thêm mã sửa lỗi: mã chập cho thoại, mã turbo cho dữ liệu.
+> Nhân mỗi symbol với mã trải phổ riêng của người dùng, thành 3,84 Mchip/s trên kênh 5 MHz. Thoại chậm dùng hệ số trải phổ 128; dữ liệu nhanh dùng tới 4, đổi lại cần kênh tốt hơn.
+> Cộng các luồng lại, nhân với mã xáo trộn của ô, điều chế QPSK rồi phát. Mọi ô dùng chung tần số, máy phân biệt ô bằng mã xáo trộn.
+> Máy thu nhân lại đúng mã của mình rồi cộng dồn: tín hiệu của mình nổi lên, tín hiệu người khác chỉ còn như nhiễu nền.
+> Các bản đa đường lệch nhau hơn một chip (0,26 µs) được máy thu RAKE tách ra rồi cộng lại, nên đa đường thành có ích.
+@ Điều khiển công suất nhanh
+> Mọi máy phát cùng tần số, nên máy ở gần có thể át máy ở xa (hiệu ứng gần–xa).
+> RNC đặt mức chất lượng tín hiệu cần đạt cho từng máy.
+> Node B đo tín hiệu trong từng khe, tức 1500 lần mỗi giây. Thấp hơn mức cần thì bảo máy tăng công suất, cao hơn thì bảo giảm.
+> Mỗi người mới làm nhiễu nền tăng thêm, nên ô không có số chỗ cố định. RNC từ chối người mới khi nhiễu quá cao.
+@ Chuyển giao mềm
+> Máy đo thấy Node B mới đủ mạnh và báo cho RNC.
+> RNC cho máy nối thêm Node B mới, vẫn giữ Node B cũ. Làm được vì hai ô dùng chung tần số.
+> Cả hai Node B cùng chuyển tín hiệu của máy về, RNC kết hợp hai luồng. Hai Node B thuộc hai RNC thì luồng đi qua giao diện Iur về RNC phục vụ.
+> Khi Node B cũ quá yếu, RNC mới cắt nó. Máy không lúc nào bị ngắt.
+@ Truyền dữ liệu gói
+> Máy mở phiên dữ liệu và được cấp địa chỉ IP. GGSN nhớ SGSN nào đang phục vụ máy.
+> Gói từ Internet tới GGSN → SGSN → RNC → Node B → máy. SGSN theo dõi máy đang ở vùng nào.
+> Người dùng chỉ chiếm tài nguyên khi có gói, khác với thoại giữ kênh suốt cuộc gọi.
+> HSPA tăng tốc trên cùng mạng: đổi điều chế và mã theo kênh, gửi lại nhanh (HARQ), lập lịch nhanh. HSPA+ thêm 64-QAM, MIMO và nhiều sóng mang.
 ## 4G LTE
+- **Đường đi của dữ liệu:** máy → (Uu) → eNodeB → (S1-U) → SGW → (S5/S8) → PGW → Internet. **Báo hiệu** đi riêng: eNodeB → (S1-MME) → MME → HSS.
 - **MME** theo dõi máy, nhắn tìm; **HSS** giữ dữ liệu thuê bao; **SGW** là điểm neo khi đổi trạm; **PGW** cấp IP và nối ra Internet.
 - **SC-FDMA** ở đường lên vì PAPR thấp hơn, tiết kiệm pin. Máy báo CQI: kênh tốt dùng 64-QAM, xấu dùng QPSK, chọn lại mỗi 1 ms.
-- **Chuyển giao X2:** hai trạm tự thu xếp, chỉ dời đầu đường hầm GTP nên IP giữ nguyên. Không có X2 hoặc đổi MME thì chuyển giao qua S1.
 - **Bearer mặc định** có ngay khi vào mạng, không bảo đảm tốc độ; **bearer dành riêng** cho luồng cần chất lượng như thoại.
 - **Bộ lập lịch:** vòng tròn (công bằng, chậm); thông lượng cực đại (nhanh, bỏ đói người ở xa); công bằng tỉ lệ (cân bằng hai cách).
+@ Vào mạng (attach)
+> Truy nhập ngẫu nhiên: máy gửi một chuỗi mở đầu, eNodeB trả lời.
+> Lập kết nối RRC: máy yêu cầu, eNodeB thiết lập, rồi chuyển yêu cầu vào mạng của máy tới MME.
+> MME xác thực máy nhờ HSS và lấy dữ liệu thuê bao.
+> MME yêu cầu SGW và PGW lập bearer mặc định. PGW cấp địa chỉ IP.
+> Từ đây máy luôn có IP, không phải quay số hay mở phiên mỗi lần dùng.
+@ Truyền dữ liệu, lặp lại mỗi 1 ms
+> Máy đo kênh và báo chỉ số chất lượng CQI từ 1 đến 15.
+> Bộ lập lịch trong eNodeB chia các khối tài nguyên (12 sóng mang con × 7 symbol) cho các máy, ưu tiên cho mỗi máy những khối mà kênh của nó đang tốt.
+> eNodeB chọn điều chế theo CQI: 1–6 dùng QPSK, 7–9 dùng 16-QAM, 10–15 dùng 64-QAM; mục tiêu là không quá 10% khối lỗi ở lần gửi đầu.
+> Dữ liệu qua mã turbo, IFFT thành tín hiệu OFDM, thêm tiền tố vòng rồi phát. Có MIMO thì phát nhiều luồng cùng lúc.
+> Máy trả lời đúng hay sai. Sai thì eNodeB gửi lại, máy ghép bản cũ với bản mới để giải mã (HARQ).
+> Đường lên cũng do eNodeB cấp khối, nhưng máy phát bằng SC-FDMA để đỡ tốn pin.
+@ Gói IP đi trong đường hầm GTP
+> eNodeB nhận gói IP của máy, bọc thêm phần đầu GTP, UDP và một phần đầu IP ngoài.
+> Các bộ định tuyến ở giữa chỉ đọc phần IP ngoài, là địa chỉ hai đầu đường hầm.
+> Gói qua SGW tới PGW, được bóc ra và gửi vào Internet.
+> Máy đổi trạm thì chỉ dời đầu đường hầm phía trạm, nên địa chỉ IP của máy giữ nguyên.
+@ Máy đang rỗi mà có gói đến
+> Gói tới SGW. SGW giữ tạm gói và báo cho MME.
+> MME nhắn gọi mọi ô trong vùng theo dõi của máy.
+> Máy nghe thấy, truy nhập ngẫu nhiên và nối lại với eNodeB, rồi SGW gửi gói xuống.
+@ Chuyển giao X2 (cứng)
+> Chuẩn bị: máy gửi kết quả đo; trạm nguồn chọn trạm đích và gửi yêu cầu qua X2; trạm đích giữ sẵn tài nguyên và đồng ý.
+> Thực hiện: trạm nguồn ra lệnh cho máy chuyển, đồng thời gửi các gói chưa được xác nhận sang trạm đích để không mất gói.
+> Hoàn tất: máy báo đã tới; SGW dời đường hầm GTP sang trạm đích; trạm nguồn giải phóng tài nguyên.
+> Không có X2 hoặc phải đổi MME thì chuyển giao qua S1, do MME điều hành.
+@ Gọi thoại (VoLTE)
+> Máy báo hiệu cuộc gọi với IMS bằng các gói IP.
+> Mạng lập thêm bearer dành riêng QCI 1, có bảo đảm tốc độ, cho luồng thoại.
+> Giọng nói được chia thành các gói IP nhỏ, đi qua eNodeB, SGW, PGW như dữ liệu nhưng được ưu tiên.
 ## 5G NR
+- **Đường đi của dữ liệu:** máy → gNB (DU rồi CU) → UPF → Internet, chỉ một đường hầm GTP. **Báo hiệu:** máy → gNB → AMF, rồi AMF gọi các chức năng khác (SMF, AUSF, UDM).
 - **eMBB** tốc độ cao (video); **URLLC** trễ thấp, tin cậy cao (robot); **mMTC** rất nhiều thiết bị (cảm biến).
 - **Kỹ thuật chính:** sóng milimét, massive MIMO và búp sóng, $Δf$ linh hoạt (numerology: 15, 30, 60, 120 kHz), mã LDPC (dữ liệu) và polar (điều khiển), lõi hướng dịch vụ, cắt lát mạng, điện toán biên.
 - **CU** lo các lớp trên, đặt xa được; **DU** lo phần nhạy thời gian, đặt gần ăng-ten.
 - **Cắt lát:** nhiều mạng logic cách ly trên cùng phần cứng, mỗi lát một nhu cầu. **Điện toán biên:** đặt UPF và máy chủ gần người dùng để giảm trễ.
+@ Tạo búp sóng (massive MIMO)
+> Trạm có mảng nhiều ăng-ten nhỏ, ví dụ 8 × 8 = 64 phần tử. Các phần tử phát cùng tín hiệu nhưng lệch pha có tính toán, để sóng cộng cùng pha ở một hướng.
+> Trạm phát lần lượt các búp theo nhiều hướng; máy đo và báo búp nào mạnh nhất.
+> Trạm dùng búp đó cho máy. Máy di chuyển hoặc bị che thì đổi sang búp khác.
+> Búp hẹp dồn công suất nên bù được suy hao lớn của sóng milimét. Nhiều búp tách nhau phục vụ nhiều máy trên cùng tần số.
+@ Lưới linh hoạt để giảm trễ
+> Mỗi băng tần chọn một khoảng cách sóng mang con: 15 kHz cho băng thấp, 30 kHz cho băng giữa, 120 kHz cho sóng milimét.
+> Khoảng cách gấp đôi thì symbol ngắn đi một nửa. Khe luôn có 14 symbol nên cũng ngắn theo: 1 ms ở 15 kHz, còn 0,125 ms ở 120 kHz.
+> Khe ngắn thì trạm gửi, nghe phản hồi và gửi lại sớm hơn. Khe nhỏ (mini-slot) còn bắt đầu được ở bất kỳ symbol nào, hợp với URLLC.
+> Máy chỉ mở phần băng thông đang cần (ví dụ 40 MHz lúc tải, 10 MHz lúc yên) để đỡ pin.
+> Dữ liệu dùng mã LDPC vì giải mã song song kịp tốc độ Gbit/s; bản tin điều khiển ngắn dùng mã polar.
+@ Đăng ký rồi mở phiên dữ liệu
+> Máy nối vô tuyến với gNB và gửi yêu cầu đăng ký tới AMF.
+> AUSF và máy xác thực lẫn nhau, thông qua AMF. AMF ghi nhận máy ở UDM rồi chấp nhận đăng ký.
+> Khi cần dữ liệu, máy xin mở phiên PDU. AMF chuyển yêu cầu cho SMF.
+> SMF kiểm tra thuê bao ở UDM, chọn UPF, lập đường hầm và cấp địa chỉ IP cho máy.
+> Gói đầu tiên đi từ máy qua gNB tới UPF. Khác 4G: đăng ký và mở phiên là hai bước riêng.
+@ Chất lượng dịch vụ và cắt lát
+> UPF xếp gói vào các luồng QoS và đánh dấu. Nhiều luồng đi chung một đường hầm.
+> gNB đọc dấu, ánh xạ các luồng lên bearer vô tuyến phù hợp. Ở 4G thì mỗi bearer phải có một đường hầm riêng.
+> Mỗi lát mạng có SMF và UPF riêng, dùng chung trạm gốc và đường truyền. Các lát không thấy lưu lượng của nhau.
+@ Chuyển giao Xn (cứng)
+> Máy gửi kết quả đo; trạm nguồn yêu cầu, trạm đích đồng ý qua Xn.
+> Trạm nguồn ra lệnh cho máy chuyển, gửi trạng thái và các gói còn lại sang trạm đích.
+> Trạm đích báo AMF; AMF báo SMF; SMF bảo UPF dời đường hầm sang trạm đích.
+> UPF giữ nguyên nên địa chỉ IP không đổi.
+@ Ngủ nhẹ (Inactive)
+> Hết dữ liệu, máy vào trạng thái Inactive: ngừng gửi nhận nhưng mạng vẫn giữ thông tin kết nối.
+> Có dữ liệu mới thì máy nối lại nhanh, ít bản tin, không phải thiết lập từ đầu như khi ở Idle.
+> Nhờ vậy trễ thấp và đỡ pin, hợp với cảm biến gửi ít và thưa.
+- Có vài ý không có trên slide, bổ sung theo chuẩn để cơ chế liền mạch: số ngẫu nhiên khi xác thực và việc máy đo ô bên trong khe rỗi (2G), máy thu RAKE (3G), quét búp sóng (5G).
 ? Từ 3G lên 4G thay đổi gì lớn nhất?
 > Bỏ lõi chuyển mạch kênh: toàn IP, thoại thành VoIP qua IMS.
 > Bỏ RNC: chức năng chuyển vào eNodeB, giảm trễ.
