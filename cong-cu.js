@@ -405,4 +405,7 @@ bt.addEventListener('keydown', e => {
 });
 bt.addEventListener('input', () => { vuaTinh = false; hien(); });
 mt.querySelector('.mt-goc').onchange = () => hien();
+
+// Cho trang bài tính và trang thẻ ghi nhớ dùng chung
+window.CONG_CU = { CONG_THUC, tex, giai, tinh: s => tinh(s, 0, true) };
 })();

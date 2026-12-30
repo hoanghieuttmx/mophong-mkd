@@ -14,6 +14,7 @@ h2 { font-size: 15px; padding-top: 8px; }
 .on { display: block; margin-top: 20px; padding: 14px 16px; text-decoration: none; background: var(--surface); border: 1px solid var(--axis); border-radius: 10px; }
 .on:hover, .on:focus-visible { border-color: var(--ink); }
 .on b { display: block; font-size: 20px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--axis); }
+.hai { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 16px; }
 section a { display: block; text-decoration: none; padding: 8px 12px; margin: 0 -12px; border-radius: 8px; }
 section a:hover, section a:focus-visible { background: var(--grid); }
 section b { display: block; font-size: 18px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--axis); }
@@ -24,7 +25,9 @@ section b { display: block; font-size: 18px; text-decoration: underline; text-un
 <main>
 <h1>Ôn thi Mạng không dây</h1>
 <p>Mỗi trang mô phỏng trả lời một câu hỏi lý thuyết bằng hình chạy được. Kéo thanh trượt, hoặc bấm các nút “Thử ngay” để nạp sẵn tình huống và số liệu bài tập.</p>
-<a class="on" href="on-tap.html"><b>Câu hỏi ôn tập</b><span class="sub">Trắc nghiệm, tự luận, đề thi thử và bài tập theo bối cảnh văn phòng. Làm xong chấm điểm ngay, tự luận có thể nhờ AI chấm.</span></a>
+<a class="on" href="on-tap.html"><b>Câu hỏi ôn tập</b><span class="sub">Trắc nghiệm, tự luận, đề thi thử và bài tập theo bối cảnh. Có gợi ý từng câu, sổ câu sai và tiến độ theo chương.</span></a>
+<div class="hai"><a class="on" href="bai-tinh.html"><b>Bài tính số ngẫu nhiên</b><span class="sub">19 dạng bài, mỗi lần một bộ số khác. Tự chấm, chỉ ra lỗi hay gặp và giải từng bước.</span></a>
+<a class="on" href="the-nho.html"><b>Thẻ ghi nhớ</b><span class="sub">Thuật ngữ, chữ viết tắt và công thức của 12 chương. Thẻ chưa nhớ sẽ quay lại sớm hơn.</span></a></div>
 <div id="list"></div>
 </main>
 <script src="chung.js"></script>

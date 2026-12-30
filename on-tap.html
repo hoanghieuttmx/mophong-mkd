@@ -41,6 +41,12 @@ button:disabled { opacity: .5; cursor: default; }
 .y .sub { margin-top: 4px; overflow-wrap: anywhere; }
 .gy { margin-top: 10px; }
 .gy > p { background: var(--page); border-radius: 6px; padding: 8px 12px; margin: 0 0 8px; }
+.cot { display: inline-block; width: 45%; height: 8px; margin-right: 8px; border-radius: 4px; background: var(--grid); overflow: hidden; }
+.cot i { display: block; height: 100%; background: var(--c1); }
+#tienDoCh td:first-child { width: 48%; } #tienDoCh td { white-space: nowrap; } #tienDoCh .lk { white-space: normal; text-align: left; }
+.pt { display: inline-block; min-width: 38px; }
+#dsSai li { margin-bottom: 8px; } #dsSai { padding-left: 20px; }
+#gio { font-variant-numeric: tabular-nums; } #gio.gap { color: var(--bad); font-weight: 600; }
 .loi { color: var(--bad); overflow-wrap: anywhere; }
 .thanh { position: sticky; bottom: 0; background: var(--surface); border: 1px solid var(--axis); border-radius: 10px; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
 #kq .to { font-size: 40px; font-weight: 700; line-height: 1.2; }
@@ -51,6 +57,7 @@ button:disabled { opacity: .5; cursor: default; }
 <main>
 <h1>Câu hỏi ôn tập</h1>
 <p class="sub">Trắc nghiệm được chấm ngay khi nộp. Tự luận chấm bằng AI nếu bạn có khoá API, hoặc tự chấm theo đáp án từng ý. Bí câu nào thì bấm “Gợi ý” ở câu đó.</p>
+<p class="sub">Cách ôn khác: <a href="bai-tinh.html">Bài tính số ngẫu nhiên</a>, <a href="the-nho.html">Thẻ ghi nhớ</a>.</p>
 
 <section id="chon">
   <div class="panel">
@@ -65,9 +72,23 @@ button:disabled { opacity: .5; cursor: default; }
     <p id="loiChon" class="loi" role="alert"></p>
     <div class="nut"><button type="button" class="chinh" id="batDau">Bắt đầu làm</button><button type="button" id="lamTiep" hidden>Làm tiếp bài đang dở</button></div>
   </div>
+  <div class="panel" id="oSai">
+    <h2>Câu cần ôn lại</h2>
+    <p class="sub">Gồm câu bạn làm chưa đạt và câu đã xem đáp án, từ mọi đề. Làm đạt 2 lần liên tiếp thì câu tự ra khỏi đây.</p>
+    <div class="nut" id="nutSai"></div>
+    <details style="margin-top:12px"><summary>Xem danh sách</summary><ul id="dsSai"></ul></details>
+  </div>
+  <div class="panel" id="oTienDo">
+    <h2>Tiến độ theo chương</h2>
+    <p class="sub">Tỉ lệ đúng tính theo lần làm gần nhất của mỗi câu. Bấm tên chương để luyện chương đó.</p>
+    <table><thead><tr><th>Chương</th><th>Tỉ lệ đúng</th><th>Đã làm</th></tr></thead><tbody id="tienDoCh"></tbody></table>
+    <div class="nut" id="nutYeu"></div>
+  </div>
   <div class="panel">
     <h2>Đề thi thử tự luận</h2>
-    <p class="sub">5 câu, mỗi câu hai ý A và B, 2 điểm mỗi câu. Nên tự bấm giờ 90 phút.</p>
+    <p class="sub">5 câu, mỗi câu hai ý A và B, 2 điểm mỗi câu.</p>
+    <label class="nho"><input type="checkbox" id="bamGio" checked> Bấm giờ 90 phút, đồng hồ vẫn chạy khi bạn rời trang</label>
+    <label class="nho"><input type="checkbox" id="khoaGoi"> Khoá gợi ý</label>
     <div class="nut" id="deThi"></div>
   </div>
   <div class="panel">
@@ -96,17 +117,11 @@ button:disabled { opacity: .5; cursor: default; }
 <script src="chung.js"></script>
 <script src="cau-hoi.js"></script>
 <script src="goi-y.js"></script>
+<script src="tien-do.js"></script>
 <script src="cham-ai.js"></script>
 <script>
 const theoId = Object.fromEntries(CAU.map(c => [c.id, c]));
 const laTL = c => !!c.y;
-const esc = s => String(s).replace(/[&<>"]/g, k => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[k]));
-const dep = s => esc(s).replace(/\^(?:\(([^)]*)\)|(−?\w+(?:,\d+)?))/g, (_, a, b) => `<sup>${a || b}</sup>`).replace(/_([A-Za-z0-9]+)/g, '<sub>$1</sub>');
-const so = v => String(Math.round(v * 100) / 100).replace('.', ',');
-const cong = ds => ds.reduce((a, b) => a + b, 0);
-const tron = ds => { const a = [...ds]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const doc = (kho, k) => { try { return JSON.parse(kho.getItem(k)); } catch { return null; } };
-const ghi = (kho, k, v) => { try { v === null ? kho.removeItem(k) : kho.setItem(k, JSON.stringify(v)); } catch { /* trình duyệt chặn lưu thì vẫn làm bài được */ } };
 
 /* ---------- Khoá AI ---------- */
 let ai = { dv: 'gemini', rieng: {}, ...(doc(sessionStorage, 'mkd-ai') || doc(localStorage, 'mkd-ai')) };
@@ -131,7 +146,7 @@ $('xoaKhoa').onclick = () => { ai.rieng = {}; $('nho').checked = false; ghi(loca
 hienAI();
 
 /* ---------- Bài đang làm ----------
-   { cau: [id], tt: {id: thứ tự đáp án}, lam: {id: lựa chọn hoặc bài viết}, nop, diem: {id: [điểm từng ý, null = chưa chấm]}, nx: {id: {y, chung}},
+   { ma: lúc bắt đầu (ms), han: hạn nộp nếu có bấm giờ, xong: lúc nộp, khoa: true nếu khoá gợi ý, cau: [id], tt: {id: thứ tự đáp án}, lam: {id: lựa chọn hoặc bài viết}, nop, diem: {id: [điểm từng ý, null = chưa chấm]}, nx: {id: {y, chung}},
      goi: {id: trắc nghiệm: 1 = đã xem gợi ý, 2 = đã xem đáp án; tự luận: [số thứ tự các ý đã gợi ý]} } */
 let bai = doc(localStorage, 'mkd-bai');
 if (!bai?.cau?.length || bai.cau.some(id => !theoId[id])) bai = null;
@@ -145,30 +160,38 @@ const diemCau = id => {
   return bai.diem[id].includes(null) ? null : cong(bai.diem[id]);
 };
 
-function taoBai(ids) {
-  bai = { cau: ids, tt: {}, lam: {}, nop: false, diem: {}, nx: {}, goi: {} };
+// Đưa kết quả một câu vào lịch sử. Xem đáp án rồi mới chọn thì tính là chưa đạt; câu bỏ trống không tính
+function vaoSu(id) {
+  if (bai.goi[id] === 2) return ghiKQ(id, bai.ma, 0);
+  if (!daLam(id)) return;
+  const d = diemCau(id);
+  ghiKQ(id, bai.ma, d === null ? null : d / toiDa(id));
+}
+if (bai && !bai.ma) { bai.ma = Date.now(); if (bai.nop) bai.cau.forEach(vaoSu); luu(); } // bài lưu từ trước khi có lịch sử
+
+function taoBai(ids, them) {
+  bai = { ma: Date.now(), ...them, cau: ids, tt: {}, lam: {}, nop: false, diem: {}, nx: {}, goi: {} };
   for (const id of ids) { delete loiCham[id]; const c = theoId[id]; if (c.o) bai.tt[id] = c.loai === 'ds' ? [0, 1] : tron([0, 1, 2, 3]); }
   luu(); hienBai();
 }
 
-/* ---------- Câu đã làm: { id: số lần đã nộp } ---------- */
-let daRa = doc(localStorage, 'mkd-lam') || {};
-// Lấy n câu ngẫu nhiên, mỗi lần đã làm thì khả năng ra lại còn 1/10
-const layCau = (loai, ch, n) => CAU.filter(c => c.loai === loai && ch.includes(c.c))
-  .map(c => [-Math.log(1 - Math.random()) * 10 ** (daRa[c.id] || 0), c.id]).sort((a, b) => a[0] - b[0]).slice(0, n).map(c => c[1]);
-// Khoảng 1/10 là đúng/sai, chỉ nhiều hơn khi các chương đã chọn không đủ câu trắc nghiệm
-function layTN(ch, n) {
-  const tn = layCau('tn', ch, n), ds = layCau('ds', ch, n), soDS = Math.max(Math.round(n / 10), n - tn.length);
-  return tron([...tn.slice(0, n - soDS), ...ds.slice(0, soDS)]);
+function hienTienTrinh() {
+  const tk = thongKe(), xong = cong(tk.map(t => t.lam)), yeu = chuongYeu(tk), tn = soSai(false), tl = soSai(true);
+  const coSu = Object.keys(daRa).length + Object.keys(suLam).length > 0;
+  $('daRa').hidden = !coSu;
+  $('daRa').firstElementChild.textContent = `Bạn đã làm ${xong}/${cong(tk.map(t => t.tong))} câu. Câu đã làm đạt sẽ ít được ra lại.`;
+  $('oTienDo').hidden = !xong;
+  $('tienDoCh').innerHTML = tk.map(t => `<tr><td><button type="button" class="lk" data-luyen="${t.ch}">${t.ch}. ${t.ten}</button></td><td>${t.tiLe === null ? '–' : `<span class="cot"><i style="width:${t.tiLe * 100}%"></i></span><span class="pt">${Math.round(t.tiLe * 100)}%</span>`}</td><td>${t.lam}/${t.tong}</td></tr>`).join('');
+  $('nutYeu').innerHTML = yeu ? `<button type="button" data-luyen="${yeu.ch}">Luyện chương yếu nhất: chương ${yeu.ch}</button>` : '';
+  $('oSai').hidden = !(tn.length + tl.length);
+  $('nutSai').innerHTML = (tn.length ? `<button type="button" data-sai="10">Luyện ${Math.min(10, tn.length)}/${tn.length} câu trắc nghiệm</button>` : '')
+    + (tl.length ? `<button type="button" data-sai="2" data-tl="1">Luyện ${Math.min(2, tl.length)}/${tl.length} câu tự luận</button>` : '');
+  $('dsSai').innerHTML = [...tn, ...tl].map(id => { const c = theoId[id]; return `<li>${dep(c.q)} <span class="sub">${tenNguon(c)} · cần đạt thêm ${conNo(id)} lần</span></li>`; }).join('');
 }
-function hienDaRa() {
-  const kho = CAU.filter(c => ['tn', 'ds', 'tl'].includes(c.loai)), xong = kho.filter(c => daRa[c.id]).length;
-  $('daRa').hidden = !xong;
-  $('daRa').firstElementChild.textContent = `Bạn đã làm ${xong}/${kho.length} câu. Câu đã làm sẽ ít được ra lại.`;
-}
+const tenNguon = c => c.loai === 'de' ? `Đề thi thử ${c.c}` : c.loai === 'bc' ? BOI_CANH[c.c - 1].ten : `Chương ${c.c}`;
 
 function hienChon() {
-  hienDaRa();
+  hienTienTrinh();
   $('chon').hidden = false; $('bai').hidden = true;
   $('lamTiep').hidden = !bai;
   $('lamTiep').textContent = bai?.nop ? 'Xem lại bài vừa nộp' : 'Làm tiếp bài đang dở';
@@ -184,7 +207,7 @@ const daGoi = id => { const g = bai.goi[id]; return !g ? '' : g === 2 ? ' · đ�
 const docThem = c => (c.mp ? ` <a href="${c.mp}">Xem mô phỏng</a>` : '') + (['tn', 'ds', 'tl'].includes(c.loai) ? ` <button type="button" class="lk" data-den="cc-lt" data-ch="${c.c}">Đọc lý thuyết chương ${c.c}</button>` : '');
 
 /* ---------- Gợi ý ---------- */
-const khungGoiY = id => `<div class="gy" id="g-${id}" role="status">${goiY(id)}</div>`;
+const khungGoiY = id => bai.khoa ? '' : `<div class="gy" id="g-${id}" role="status">${goiY(id)}</div>`;
 function goiY(id) {
   const c = theoId[id], g = bai.goi[id], doan = GOI_Y[id];
   const nut = chu => `<button type="button" data-goi="${id}">${chu}</button>`;
@@ -249,11 +272,23 @@ function theTuLuan(id, i) {
 function hienBai() {
   $('chon').hidden = true; $('bai').hidden = false;
   $('bai').innerHTML = (bai.nop ? '<div class="panel" id="kq"></div>' : '') + bai.cau.map(theCau).join('')
-    + (bai.nop ? '' : '<div class="thanh"><span id="tienDo" role="status"></span><span class="nut" style="margin:0"><button type="button" data-v="thoat">Chọn đề khác</button><button type="button" class="chinh" data-v="nop">Nộp bài</button></span></div>');
-  bai.nop ? hienKQ() : hienTienDo();
+    + (bai.nop ? '' : '<div class="thanh"><span id="tienDo" role="status"></span>' + (bai.han ? '<span id="gio" role="timer"></span><span id="gioBao" class="loi" role="alert"></span>' : '') + '<span class="nut" style="margin:0"><button type="button" data-v="thoat">Chọn đề khác</button><button type="button" class="chinh" data-v="nop">Nộp bài</button></span></div>');
+  bai.nop ? hienKQ() : (hienTienDo(), hienGio());
   $('bai').scrollIntoView();
 }
 const hienTienDo = () => { $('tienDo').textContent = `Đã làm ${bai.cau.filter(daLam).length}/${bai.cau.length} câu`; };
+
+/* ---------- Đồng hồ đề thi ---------- */
+function hienGio() {
+  if (!bai?.han || bai.nop || !$('gio')) return;
+  const con = Math.round((bai.han - Date.now()) / 1000), s = Math.abs(con), hai = n => String(n).padStart(2, '0');
+  $('gio').textContent = `${con < 0 ? 'Quá giờ' : 'Còn'} ${s >= 3600 ? Math.floor(s / 3600) + ':' : ''}${hai(Math.floor(s / 60) % 60)}:${hai(s % 60)}`;
+  $('gio').classList.toggle('gap', con <= 600);
+  const bao = con <= 0 ? 'Hết giờ, hãy nộp bài.' : con <= 600 ? 'Sắp hết giờ, còn chưa tới 10 phút.' : '';
+  if ($('gioBao').textContent !== bao) $('gioBao').textContent = bao;
+}
+setInterval(hienGio, 1000);
+const phut = ms => Math.max(1, Math.round(ms / 60000));
 
 function hienKQ() {
   const tn = bai.cau.filter(id => !laTL(theoId[id])), tl = bai.cau.filter(id => laTL(theoId[id]));
@@ -262,7 +297,7 @@ function hienKQ() {
   const xem = tn.filter(id => bai.goi[id] === 2).length, d10 = xong.length ? cong(xong.map(diemCau)) / cong(xong.map(toiDa)) * 10 : null, yeu = caYeu();
   $('kq').innerHTML = `<h2>${cho ? 'Điểm tạm tính' : 'Kết quả'}</h2><p class="to" role="status">${d10 === null ? '–' : so(d10)}<span class="sub"> / 10</span></p>
     ${cho ? `<p>Chưa tính ${cho} câu tự luận đang chờ chấm.</p>` : ''}
-    <div class="stats">${stats([...(tn.length ? [['Trắc nghiệm', `${cong(tn.map(diemCau))}/${tn.length} câu`]] : []), ...(tl.length ? [['Tự luận', tlXong.length ? `${so(cong(tlXong.map(diemCau)))}/${so(cong(tlXong.map(toiDa)))} điểm` : 'chưa chấm']] : []), ...(xem ? [['Đã xem đáp án', `${xem} câu`]] : [])])}</div>
+    <div class="stats">${stats([...(tn.length ? [['Trắc nghiệm', `${cong(tn.map(diemCau))}/${tn.length} câu`]] : []), ...(tl.length ? [['Tự luận', tlXong.length ? `${so(cong(tlXong.map(diemCau)))}/${so(cong(tlXong.map(toiDa)))} điểm` : 'chưa chấm']] : []), ...(xem ? [['Đã xem đáp án', `${xem} câu`]] : []), ...(bai.han ? [['Thời gian làm', `${phut(bai.xong - bai.ma)} phút${bai.xong > bai.han ? `, quá ${phut(bai.xong - bai.han)}` : ''}`]] : [])])}</div>
     <div class="nut">${canAI.length ? `<button type="button" class="chinh" data-v="chamHet" ${dangCham.size ? 'disabled' : ''}>${dangCham.size ? 'Đang chấm…' : `Chấm ${canAI.length} câu tự luận bằng AI`}</button>` : ''}
     ${yeu.length ? `<button type="button" data-v="lamLai">Làm lại ${yeu.length} câu chưa đạt</button>` : ''}<button type="button" data-v="thoat">Làm đề khác</button></div>`;
 }
@@ -272,10 +307,10 @@ const caYeu = () => bai.cau.filter(id => { const d = diemCau(id); return d !== n
 function nop() {
   const thieu = bai.cau.filter(id => !daLam(id)).length;
   if (thieu && !confirm(`Còn ${thieu} câu chưa làm. Vẫn nộp bài?`)) return;
-  bai.nop = true;
-  for (const id of bai.cau.filter(daLam)) daRa[id] = (daRa[id] || 0) + 1;
-  ghi(localStorage, 'mkd-lam', daRa);
+  bai.nop = true; bai.xong = Date.now();
   for (const id of bai.cau) if (laTL(theoId[id])) bai.diem[id] = theoId[id].y.map(() => daLam(id) ? null : 0);
+  bai.cau.filter(daLam).forEach(themLan);
+  bai.cau.forEach(vaoSu);
   luu(); hienBai();
 }
 
@@ -296,7 +331,7 @@ async function cham(ids) {
       try {
         const k = await chamAI(c, theoId[id], b.lam[id]);
         b.diem[id] = k.diem; b.nx[id] = { y: k.y, chung: k.chung };
-        if (bai === b) luu();
+        if (bai === b) { luu(); vaoSu(id); }
       } catch (e) { loiCham[id] = e.message; }
       dangCham.delete(id); veLai(id);
     }
@@ -316,7 +351,7 @@ $('bai').addEventListener('change', e => {
   const { y: id, k } = e.target.dataset;
   if (!id) return;
   bai.diem[id][k] = e.target.value === '' ? null : +e.target.value;
-  luu(); veLai(id);
+  luu(); vaoSu(id); veLai(id);
   document.querySelector(`[data-y="${id}"][data-k="${k}"]`).focus({ preventScroll: true });
 });
 $('bai').addEventListener('click', e => {
@@ -342,11 +377,16 @@ $('batDau').onclick = () => {
   if (ids.length) taoBai(ids);
 };
 $('lamTiep').onclick = hienBai;
-$('xoaRa').onclick = () => { if (confirm('Xoá lịch sử các câu đã làm? Sau đó mọi câu lại có khả năng ra như nhau.')) { daRa = {}; ghi(localStorage, 'mkd-lam', null); hienDaRa(); } };
+$('xoaRa').onclick = () => { if (confirm('Xoá toàn bộ lịch sử làm câu hỏi, gồm cả “Câu cần ôn lại” và “Tiến độ theo chương”?')) { xoaLichSu(); hienTienTrinh(); } };
+$('chon').addEventListener('click', e => {
+  const { luyen, sai, tl } = e.target.dataset;
+  if (luyen) { oChuong().forEach(o => o.checked = o.value === luyen); hienHet(); $('batDau').click(); }
+  if (sai) taoBai(tron(soSai(!!tl).slice(0, +sai)));
+});
 $('deThi').innerHTML = DE_THI.map((_, i) => `<button type="button" data-de="${i + 1}">Làm đề ${i + 1}</button>`).join('');
 $('boiCanh').innerHTML = BOI_CANH.map((b, i) => `<button type="button" data-bc="${i + 1}">${b.ten}</button>`).join('');
 $('boiCanh').onclick = e => { const n = +e.target.dataset.bc; if (n) taoBai(CAU.filter(c => c.loai === 'bc' && c.c === n).map(c => c.id)); };
-$('deThi').onclick = e => { const n = +e.target.dataset.de; if (n) taoBai(CAU.filter(c => c.loai === 'de' && c.c === n).map(c => c.id)); };
+$('deThi').onclick = e => { const n = +e.target.dataset.de; if (n) taoBai(CAU.filter(c => c.loai === 'de' && c.c === n).map(c => c.id), { ...($('bamGio').checked && { han: Date.now() + 90 * 60000 }), ...($('khoaGoi').checked && { khoa: true }) }); };
 
 // Tải lại trang giữa chừng thì mở đúng bài đang dở; đi từ trang mô phỏng sang thì mở phần chọn chương
 bai && !CHUONG[chuongDau] ? hienBai() : hienChon();

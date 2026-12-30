@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thẻ ghi nhớ, Mạng không dây</title>
+<link rel="stylesheet" href="style.css">
+<style>
+main { max-width: 680px; }
+sup, sub { line-height: 0; }
+.loc { display: flex; flex-wrap: wrap; gap: 12px 16px; margin: 16px 0; }
+.loc > div { flex: 1 1 200px; } .loc label { display: block; font-size: 14px; color: var(--ink2); } .loc select { width: 100%; }
+#the { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; width: 100%; min-height: 300px; padding: 24px; text-align: center; font-size: 18px; background: var(--surface); border-radius: 10px; }
+#the:hover { border-color: var(--ink); }
+#the .t { font-size: 24px; font-weight: 700; line-height: 1.3; }
+#the .cong { display: flex; flex-direction: column; gap: 14px; font-size: 20px; max-width: 100%; }
+#the .cong span { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 2px 0; }
+.nut { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.nut button { min-height: 48px; font-weight: 600; }
+.nut .co { color: var(--page); background: var(--ink); border-color: var(--ink); }
+.dem { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 0 0 8px; }
+[hidden] { display: none !important; }
+@media (hover: none) { #phim { display: none; } }
+</style>
+</head>
+<body>
+<nav class="top"><div><a href="index.html">← Trang chủ</a><a href="on-tap.html">Câu hỏi ôn tập</a></div></nav>
+<main>
+<h1>Thẻ ghi nhớ</h1>
+<p class="sub">Tự nhớ lại trước, rồi bấm vào thẻ để lật. Thẻ đã nhớ sẽ quay lại sau 1, 3, 7 rồi 14 ngày; thẻ chưa nhớ quay lại ngay trong lượt này.</p>
+<div class="loc"><div><label for="ch">Chương</label><select id="ch"></select></div><div><label for="loai">Loại thẻ</label><select id="loai"><option value="tn">Thuật ngữ</option><option value="ct">Công thức</option><option value="">Cả hai</option></select></div></div>
+<div class="dem sub"><span id="luot" role="status"></span><span id="tong"></span></div>
+<button type="button" id="the" aria-live="polite"></button>
+<div class="nut" id="cham"><button type="button" id="chua">Chưa nhớ</button><button type="button" class="co" id="nho">Đã nhớ</button></div>
+<p class="sub" id="phim" style="margin-top:12px">Bàn phím: dấu cách để lật, 1 là chưa nhớ, 2 là đã nhớ.</p>
+</main>
+<script src="chung.js"></script>
+<script src="cau-hoi.js"></script>
+<script src="tien-do.js"></script>
+<script src="the-nho.js"></script>
+<script>
+const NGAY = 864e5, HEN = [0, 1, 3, 7, 14], MOI_LUOT = 20;
+let nhoThe = doc(localStorage, 'mkd-the') || {}; // { mã thẻ: [mức 0 đến 4, ngày ôn lại (ms)] }
+let kho = [], hang = [], quen = new Set(), tongLuot = 0, lat = false;
+
+const trongLoc = () => kho.filter(t => ($('ch').value === '0' || t.ch === +$('ch').value) && (!$('loai').value || t.loai === $('loai').value));
+// Một lượt: thẻ đến hạn trước, rồi tới thẻ mới
+function luotMoi() {
+  const ds = tron(trongLoc()), han = ds.filter(t => nhoThe[t.ma] && nhoThe[t.ma][1] <= Date.now()).sort((a, b) => nhoThe[a.ma][0] - nhoThe[b.ma][0]);
+  hang = [...han, ...ds.filter(t => !nhoThe[t.ma])].slice(0, MOI_LUOT);
+  quen = new Set(); tongLuot = hang.length; lat = false; hien();
+}
+// Học thêm khi chưa thẻ nào đến hạn
+function onSom() { hang = tron(trongLoc()).sort((a, b) => nhoThe[a.ma][1] - nhoThe[b.ma][1]).slice(0, MOI_LUOT); quen = new Set(); tongLuot = hang.length; lat = false; hien(); }
+function hien() {
+  const loc = trongLoc(), t = hang[0], nho = loc.filter(t => nhoThe[t.ma]?.[0] > 0).length;
+  $('tong').textContent = `Đã nhớ ${nho}/${loc.length} thẻ`;
+  $('cham').hidden = !t || !lat; $('phim').hidden = !t;
+  if (!t) {
+    const con = loc.some(t => !nhoThe[t.ma] || nhoThe[t.ma][1] <= Date.now());
+    $('luot').textContent = '';
+    $('the').innerHTML = `<span class="t">${tongLuot ? 'Xong lượt này' : 'Chưa thẻ nào đến hạn ôn'}</span><span>${tongLuot ? `Nhớ ngay ${tongLuot - quen.size}/${tongLuot} thẻ.` : 'Các thẻ ở mục này bạn đều đã nhớ.'}</span><span class="sub">${con ? 'Bấm để học lượt tiếp.' : 'Bấm để ôn sớm.'}</span>`;
+    return;
+  }
+  $('luot').textContent = `Còn ${hang.length} thẻ trong lượt`;
+  $('the').innerHTML = `<span class="sub">Chương ${t.ch}. ${CHUONG[t.ch]}</span><span class="t">${dep(t.truoc)}</span>` + (lat ? t.sauHTML ?? `<span>${dep(t.sau)}</span>` : '<span class="sub">Bấm để lật</span>');
+}
+function cham(nhoRoi) {
+  if (!hang.length || !lat) return;
+  const t = hang.shift(), muc = nhoThe[t.ma]?.[0] || 0;
+  if (nhoRoi) { const m = quen.has(t.ma) ? 1 : Math.min(muc + 1, 4); nhoThe[t.ma] = [m, Date.now() + HEN[m] * NGAY - NGAY / 4]; }
+  else { quen.add(t.ma); nhoThe[t.ma] = [0, 0]; hang.splice(Math.min(4, hang.length), 0, t); }
+  ghi(localStorage, 'mkd-the', nhoThe); lat = false; hien(); $('the').focus({ preventScroll: true });
+}
+$('the').onclick = () => { if (hang.length) { lat = !lat; hien(); } else trongLoc().some(t => !nhoThe[t.ma] || nhoThe[t.ma][1] <= Date.now()) ? luotMoi() : onSom(); };
+$('chua').onclick = () => cham(false); $('nho').onclick = () => cham(true);
+$('ch').onchange = $('loai').onchange = luotMoi;
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input, select, dialog') || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.key === '1') cham(false); if (e.key === '2') cham(true);
+  if (e.key === ' ' && !e.target.closest('button, a')) { e.preventDefault(); $('the').click(); }
+});
+$('ch').innerHTML = '<option value="0">Tất cả các chương</option>' + Object.entries(CHUONG).map(([k, t]) => `<option value="${k}">${k}. ${t}</option>`).join('');
+// Chờ cong-cu.js (nạp sau) để có thẻ công thức
+addEventListener('load', () => {
+  const { CONG_THUC, tex, giai } = CONG_CU;
+  kho = [...THUAT_NGU.map(t => ({ ...t, loai: 'tn' })), ...CONG_THUC.map(([ch, ten, f, k]) => ({ ma: `ct${ch}:${ten}`, ch, loai: 'ct', truoc: ten, sauHTML: `<span class="cong">${f.map(x => `<span>${tex(x, true)}</span>`).join('')}</span><span class="sub">${giai(k)}</span>` }))];
+  luotMoi();
+});
+</script>
+</body>
+</html>

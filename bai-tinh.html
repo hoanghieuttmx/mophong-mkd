@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bài tính số ngẫu nhiên, Mạng không dây</title>
+<link rel="stylesheet" href="style.css">
+<style>
+main { max-width: 860px; }
+sup, sub { line-height: 0; }
+#dang { display: block; width: 100%; max-width: 460px; }
+.q { font-weight: 600; margin: 2px 0 12px; }
+.o { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 4px 16px; align-items: center; padding: 8px 0; border-top: 1px solid var(--grid); }
+.o .nhap { display: flex; gap: 8px; align-items: center; }
+.o input { width: 180px; min-width: 0; }
+.o p { grid-column: 2; margin: 0; }
+.dung, .sai { font-weight: 600; } .dung { color: var(--c3); } .sai { color: var(--bad); }
+.nut { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.chinh { background: var(--ink); color: var(--page); border-color: var(--ink); font-weight: 600; }
+.hop { background: var(--page); border-radius: 6px; padding: 10px 12px; margin-top: 12px; }
+.hop ul, .hop ol { margin: 4px 0 0; padding-left: 22px; } .hop li { margin-bottom: 4px; }
+@media (max-width: 560px) { .o { grid-template-columns: minmax(0, 1fr); } .o p { grid-column: 1; } }
+</style>
+</head>
+<body>
+<nav class="top"><div><a href="index.html">← Trang chủ</a><a href="on-tap.html">Câu hỏi ôn tập</a></div></nav>
+<main>
+<h1>Bài tính số ngẫu nhiên</h1>
+<p class="sub">Mỗi lần ra đề là một bộ số khác. Ô trả lời nhận cả phép tính, ví dụ 20log(5E9) + 20log(50) − 147,56. Được làm tròn, lệch khoảng 2% vẫn tính đúng.</p>
+<p><label for="dang" class="sub">Dạng bài</label><select id="dang"></select></p>
+<form class="panel" id="bai" autocomplete="off"></form>
+<p class="sub" id="tong"></p>
+</main>
+<script src="chung.js"></script>
+<script src="cau-hoi.js"></script>
+<script src="tien-do.js"></script>
+<script src="bai-tinh.js"></script>
+<script>
+let kq = doc(localStorage, 'mkd-tinh') || {}; // { dạng: [số bài đã làm, số bài đúng ngay lần chấm đầu] }
+let ma, bai, daCham, daXem;
+const lan = k => kq[k] || [0, 0];
+
+function hienChon() {
+  const giu = $('dang').value || 'tron';
+  $('dang').innerHTML = '<option value="tron">Trộn mọi dạng, ưu tiên dạng làm ít hoặc hay sai</option>' + Object.entries(DANG).map(([k, d]) => `<option value="${k}">Chương ${d.ch}. ${d.ten}${lan(k)[0] ? ` (đúng ${lan(k)[1]}/${lan(k)[0]})` : ''}</option>`).join('');
+  $('dang').value = giu;
+  const [n, d] = Object.values(kq).reduce((a, b) => [a[0] + b[0], a[1] + b[1]], [0, 0]);
+  $('tong').textContent = n ? `Bạn đã làm ${n} bài, đúng ngay lần chấm đầu ${d} bài.` : '';
+}
+function raDe() {
+  const chon = $('dang').value;
+  // Trộn: chọn trong 6 dạng có ít lần đúng nhất, tránh dạng vừa làm
+  ma = chon !== 'tron' ? chon : mot(tron(Object.keys(DANG).filter(k => k !== ma)).sort((a, b) => lan(a)[1] - lan(b)[1]).slice(0, 6));
+  bai = DANG[ma].lam(DANG[ma].ra()); daCham = daXem = false;
+  $('bai').innerHTML = `<p class="sub">Chương ${DANG[ma].ch}. ${DANG[ma].ten}</p><p class="q">${dep(bai.de)}</p>
+    ${bai.hoi.map((o, i) => `<div class="o"><label for="o${i}">${dep(o.t)}</label><div class="nhap"><input type="text" id="o${i}" autocapitalize="off" spellcheck="false" aria-describedby="k${i}"><span>${o.dv}</span></div><p id="k${i}" role="status"></p></div>`).join('')}
+    <div class="nut"><button class="chinh">Chấm</button><button type="button" id="nutGoi">Công thức cần dùng</button><button type="button" id="nutGiai">Xem lời giải</button><button type="button" id="nutMoi">Đề khác</button></div>
+    <div class="hop" id="goi" hidden><b>Công thức cần dùng</b><ul>${bai.goi.map(g => `<li>${dep(g)}</li>`).join('')}</ul></div>
+    <div class="hop" id="giai" hidden><b>Lời giải</b><ol>${bai.giai.map(g => `<li>${dep(g)}</li>`).join('')}</ol><p style="margin:8px 0 0"><button type="button" class="lk" data-den="cc-lt" data-ch="${DANG[ma].ch}">Đọc lý thuyết chương ${DANG[ma].ch}</button></p></div>`;
+  $('nutGoi').onclick = () => { $('goi').hidden = false; };
+  $('nutGiai').onclick = () => { daXem = true; $('goi').hidden = $('giai').hidden = false; };
+  $('nutMoi').onclick = () => { raDe(); $('o0').focus({ preventScroll: true }); };
+}
+// Bỏ đơn vị gõ thừa ở cuối
+const boDonVi = (s, dv) => dv && s.toLowerCase().endsWith(dv.toLowerCase()) ? s.slice(0, -dv.length).trim() : s;
+$('bai').onsubmit = e => {
+  e.preventDefault();
+  let trong = 0, dungHet = true, hong = false;
+  bai.hoi.forEach((o, i) => {
+    const s = boDonVi($('o' + i).value.trim(), o.dv), k = $('k' + i);
+    if (!s) { trong++; dungHet = false; k.textContent = ''; return; }
+    let v;
+    try { v = CONG_CU.tinh(s); } catch (er) { hong = true; dungHet = false; k.innerHTML = `<span class="sub">Chưa đọc được: ${esc(er.message)}.</span>`; return; }
+    const r = chamO(o, v), tinh = /[^\d\s.,−-]/.test(s.slice(1)) ? `<span class="sub"> (= ${dep(vi(v))} ${o.dv})</span>` : '';
+    if (!r.dung) dungHet = false;
+    k.innerHTML = r.dung ? `<span class="dung">✓ Đúng</span>${tinh}` : `<span class="sai">✗ Chưa đúng.</span>${tinh} ${r.vi ? dep(r.vi) : ''}`;
+  });
+  // Chỉ tính lần chấm đầu khi đã điền đủ, và chưa xem lời giải
+  if (!daCham && !trong && !hong) { daCham = true; const [n, d] = lan(ma); kq[ma] = [n + 1, d + (dungHet && !daXem ? 1 : 0)]; ghi(localStorage, 'mkd-tinh', kq); hienChon(); }
+};
+$('dang').onchange = raDe;
+hienChon(); raDe();
+</script>
+</body>
+</html>
