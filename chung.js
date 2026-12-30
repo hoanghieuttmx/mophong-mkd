@@ -54,7 +54,7 @@ function controls(state, defs, render, presets = []) {
   return sync;
 }
 
-// Thanh đầu trang, liên kết trang trước và trang sau, hai nút mở popup công thức và máy tính
+// Thanh đầu trang, liên kết trang trước và trang sau, các nút mở popup lý thuyết, công thức, máy tính
 (() => {
   const i = PAGES.findIndex(p => p.f === location.pathname.split('/').pop());
   if (i >= 0) {
@@ -63,6 +63,7 @@ function controls(state, defs, render, presets = []) {
     document.querySelector('main').insertAdjacentHTML('afterend', `<nav class="bottom">${link(PAGES[i - 1], t => '← ' + t)}${link(PAGES[i + 1], t => t + ' →')}</nav>`);
   }
   if (!document.querySelector('.top')) document.body.insertAdjacentHTML('afterbegin', '<nav class="top"><div></div></nav>');
-  document.querySelector('.top div').insertAdjacentHTML('beforeend', '<span class="mo"><button type="button" data-mo="cc-ct" aria-expanded="false">Công thức</button><button type="button" data-mo="cc-mt" aria-expanded="false">Máy tính</button></span>');
-  document.body.append(Object.assign(document.createElement('script'), { src: 'cong-cu.js' }));
+  document.querySelector('.top div').insertAdjacentHTML('beforeend', '<span class="mo"><button type="button" data-mo="cc-lt" aria-expanded="false">Lý thuyết</button><button type="button" data-mo="cc-ct" aria-expanded="false">Công thức</button><button type="button" data-mo="cc-mt" aria-expanded="false">Máy tính</button></span>');
+  // async = false để cong-cu.js luôn chạy sau ly-thuyet.js
+  for (const src of ['ly-thuyet.js', 'cong-cu.js']) document.body.append(Object.assign(document.createElement('script'), { src, async: false }));
 })();

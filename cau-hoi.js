@@ -155,7 +155,81 @@ const TRAC_NGHIEM = [
   [12, 'Trong LTE, MME làm nhiệm vụ gì?', ['Theo dõi vị trí máy, nhắn gọi, chọn gateway', 'Chuyển gói dữ liệu của người dùng ra Internet', 'Lập lịch khối tài nguyên mỗi 1 ms', 'Tạo búp sóng về phía máy'], 'MME thuộc mặt phẳng điều khiển, không chở dữ liệu người dùng.'],
   [12, '5G dùng khoảng cách sóng mang con 60 kHz. Mỗi 1 ms có bao nhiêu slot?', ['4', '2', '1', '8'], '60 = 15 × 2^2 nên µ = 2, mỗi slot 0,25 ms, 1 ms có 4 slot.'],
   [12, 'Bộ lập lịch công bằng tỉ lệ chọn máy nào để phục vụ?', ['Máy có tốc độ hiện tại so với trung bình của nó lớn nhất', 'Máy có kênh tốt nhất trong cả ô', 'Máy đã chờ lâu nhất', 'Máy ở gần trạm gốc nhất'], 'Mỗi máy được phục vụ đúng lúc kênh của nó đang tốt so với chính nó, nên máy ở biên ô vẫn có phần.'],
-  [12, 'Cuộc gọi VoLTE được chở bằng bearer nào?', ['Bearer dành riêng QCI 1, có bảo đảm tốc độ', 'Bearer mặc định QCI 9, không bảo đảm tốc độ', 'Kênh chuyển mạch kênh của lõi 4G', 'Kênh quảng bá của trạm gốc'], 'Thoại cần trễ đều nên được cấp bearer riêng loại GBR. Lướt web thì đi bằng bearer mặc định.']
+  [12, 'Cuộc gọi VoLTE được chở bằng bearer nào?', ['Bearer dành riêng QCI 1, có bảo đảm tốc độ', 'Bearer mặc định QCI 9, không bảo đảm tốc độ', 'Kênh chuyển mạch kênh của lõi 4G', 'Kênh quảng bá của trạm gốc'], 'Thoại cần trễ đều nên được cấp bearer riêng loại GBR. Lướt web thì đi bằng bearer mặc định.'],
+  // Bổ sung 2
+  [1, 'Tỉ lệ lỗi bit nào hợp với một liên kết WiFi ở chỗ sóng yếu?', ['Khoảng 10^−3', 'Khoảng 10^−6', 'Khoảng 10^−10', 'Khoảng 10^−12'], 'WiFi yếu khoảng 10^−3, WiFi khoẻ khoảng 10^−6. Cáp CAT6 khoảng 10^−10 và cáp quang khoảng 10^−12.'],
+  [1, 'Hai nơi dùng cùng một tần số cùng lúc mà vẫn liên lạc được khi nào?', ['Đủ xa nhau để nhiễu tới nơi kia rất yếu', 'Cùng thuê bao của một nhà mạng', 'Cùng tăng công suất phát lên mức tối đa', 'Cùng dùng một kiểu điều chế'], 'Đó là tái sử dụng tần số theo không gian. Suy hao theo khoảng cách làm nhiễu đồng kênh yếu đi, miễn là tỉ số tín hiệu trên nhiễu vẫn trên ngưỡng.'],
+  [1, 'Khung dài 500 byte đi qua kênh có BER = 10^−5. Xác suất khung bị lỗi khoảng bao nhiêu?', ['4%', '0,5%', '40%', '0,04%'], '500 byte = 4000 bit; Lp = 4000 × 10^−5 = 0,04. Nếu quên đổi byte ra bit sẽ ra 0,5%.'],
+  [1, 'Đường truyền 10 Mbit/s có BER = 10^−6. Trung bình bao lâu gặp một bit sai?', ['0,1 s', '10 s', '1 ms', '1 µs'], 't = 1/(R_b × p) = 1/(10^7 × 10^−6) = 0,1 s.'],
+  [1, 'Các cặp dây trong cáp mạng được xoắn lại để làm gì?', ['Giảm nhiễu từ bên ngoài', 'Tăng tốc độ lan của tín hiệu', 'Khuếch đại tín hiệu dọc đường', 'Cho nhiều máy chung một dây'], 'Hai dây xoắn nhận nhiễu gần như nhau nên máy thu lấy hiệu thì nhiễu triệt tiêu. Vô tuyến không có lớp bảo vệ nào như vậy.'],
+
+  [2, 'Sóng có chu kỳ 0,4 ns. Tần số của nó là bao nhiêu?', ['2,5 GHz', '4 GHz', '400 MHz', '250 MHz'], 'f = 1/T = 1/(0,4 × 10^−9) = 2,5 × 10^9 Hz.'],
+  [2, 'Hai bản sao của sóng 5 GHz tới lệch nhau 0,05 ns. Chúng lệch pha bao nhiêu?', ['90°', '45°', '180°', '18°'], 'Δφ = 360° × f × Δt = 360° × 5 × 10^9 × 0,05 × 10^−9 = 90°.', 'da-duong.html'],
+  [2, 'Sóng truyền về hướng bắc, điện trường dao động theo phương thẳng đứng. Từ trường dao động theo phương nào?', ['Đông – tây', 'Thẳng đứng', 'Bắc – nam', 'Mọi phương như nhau'], 'Điện trường, từ trường và hướng truyền đôi một vuông góc, nên chỉ còn phương đông – tây.'],
+  [2, 'Bước sóng của sóng milimét 28 GHz là bao nhiêu?', ['1,07 cm', '10,7 cm', '1,07 mm', '8,4 cm'], 'λ = 30/28 ≈ 1,07 cm. Ăng-ten rất nhỏ nên ghép được hàng chục, hàng trăm phần tử thành mảng.'],
+  [2, 'Một sóng sin có thể mang dữ liệu bằng ba thuộc tính nào?', ['Biên độ, tần số, pha', 'Biên độ, tốc độ lan, pha', 'Tần số, chu kỳ, bước sóng', 'Tốc độ lan, tần số, pha'], 'Tốc độ lan luôn là c nên không đổi được. Chu kỳ và bước sóng do tần số quyết định, không phải thuộc tính riêng.'],
+
+  [3, 'Kênh rộng 4 MHz không nhiễu, dùng 16 mức tín hiệu. Giới hạn Nyquist là bao nhiêu?', ['32 Mbit/s', '16 Mbit/s', '64 Mbit/s', '128 Mbit/s'], 'C = 2B log_2 M = 2 × 4 × 4 = 32 Mbit/s. Ra 16 là quên hệ số 2, ra 128 là quên lấy log.'],
+  [3, 'Muốn đạt 60 Mbit/s trên kênh 20 MHz, theo Shannon cần SNR tối thiểu bao nhiêu?', ['7 lần, khoảng 8,5 dB', '3 lần, khoảng 4,8 dB', '8 lần, khoảng 9 dB', '60 lần, khoảng 17,8 dB'], 'log_2(1 + SNR) = 60/20 = 3 nên 1 + SNR = 8, SNR = 7; 10 log 7 ≈ 8,5 dB.'],
+  [3, 'Không có nhiễu, QPSK bắt đầu giải sai khi sóng mang máy thu lệch pha quá bao nhiêu?', ['45°', '22,5°', '90°', '180°'], 'M-PSK sai khi góc lệch vượt π/M. Với M = 4, π/4 = 45°.', 'lech-pha.html'],
+  [3, 'Hệ MFSK mang 4 bit mỗi ký hiệu cần bao nhiêu tần số khác nhau?', ['16', '4', '8', '2'], 'M = 2^4 = 16. Vì vậy MFSK tốn băng thông khi tăng số bit mỗi ký hiệu.'],
+  [3, 'Máy thu nhân r(t) với cos rồi lấy trung bình trên một ký hiệu, được 0,3. Giá trị I đã phát là bao nhiêu?', ['0,6', '0,3', '0,15', '0,09'], 'Sau tích phân chỉ còn I/2, nên I = 2 × 0,3 = 0,6.', 'may-thu-iq.html'],
+
+  [4, 'Mức 40 dBm bằng bao nhiêu W?', ['10 W', '1 W', '4 W', '40 W'], '10^(40/10) = 10 000 mW = 10 W.'],
+  [4, 'Máy phát 20 dBm, cáp mất 3 dB, ăng-ten 9 dBi. EIRP là bao nhiêu?', ['26 dBm', '32 dBm', '29 dBm', '14 dBm'], '20 − 3 + 9 = 26 dBm. Suy hao cáp phải trừ, độ lợi ăng-ten thì cộng.'],
+  [4, 'Đi ra xa ăng-ten phát gấp đôi, trong không gian tự do. Mật độ công suất còn bao nhiêu?', ['1/4', '1/2', '1/8', '1/16'], 'S = P_t × G_t/(4πd²): năng lượng trải trên mặt cầu có diện tích tăng 4 lần.'],
+  [4, 'Ăng-ten lưỡng cực đặt thẳng đứng phát yếu nhất theo hướng nào?', ['Dọc theo trục dây', 'Vuông góc với dây', 'Chếch 45° so với dây', 'Mọi hướng như nhau'], 'Giản đồ của lưỡng cực có hình bánh vòng: mạnh nhất ở mặt phẳng ngang, gần như bằng 0 ở hai đầu dây.'],
+  [4, 'Độ lợi 16 dBi gấp khoảng bao nhiêu lần ăng-ten đẳng hướng?', ['40 lần', '16 lần', '32 lần', '160 lần'], '16 dB = 10 + 3 + 3, tức 10 × 2 × 2 = 40 lần.'],
+
+  [5, 'Suy hao không gian tự do ở 1 GHz, khoảng cách 1 km là bao nhiêu?', ['92,4 dB', '32,4 dB', '62,4 dB', '122,4 dB'], 'L = 32,45 + 20 log 1000 + 20 log 1 = 32,45 + 60 ≈ 92,4 dB (f tính bằng MHz, d bằng km).'],
+  [5, 'Máy phát 23 dBm, hai ăng-ten mỗi cái 5 dBi, suy hao 100 dB. Công suất thu là bao nhiêu?', ['−67 dBm', '−72 dBm', '−77 dBm', '−87 dBm'], '23 + 5 + 5 − 100 = −67 dBm. Ra −72 là chỉ cộng một ăng-ten.'],
+  [5, 'Suy hao 40 dB ở 1 m, n = 3, liên kết chịu được tối đa 100 dB. Tầm phủ là bao nhiêu?', ['100 m', '1000 m', '32 m', '20 m'], 'd = 10^((100 − 40)/(10 × 3)) = 10^2 = 100 m. Lấy n = 2 sẽ ra nhầm 1000 m.'],
+  [5, 'Cùng khoảng cách và độ lợi ăng-ten, WiFi 5 GHz mất thêm bao nhiêu dB so với 2,4 GHz?', ['6,4 dB', '3,2 dB', '2,6 dB', '12,8 dB'], '20 log(5/2,4) = 6,4 dB. Dùng nhầm 10 log sẽ ra 3,2 dB.'],
+  [5, 'Vì sao không nên dùng kênh 40 MHz ở băng 2,4 GHz?', ['Cả băng chỉ đủ ba kênh 20 MHz không chồng nhau', 'Sóng 2,4 GHz không mang được kênh rộng quá 20 MHz', 'Kênh 40 MHz cần ăng-ten dài gấp đôi', 'Kênh rộng hơn thì suy hao đường truyền tăng gấp đôi'], 'Một kênh 40 MHz chiếm gần hết băng, chồng lên kênh của các mạng xung quanh. Băng 5 GHz rộng hơn nhiều nên hợp với kênh rộng.'],
+
+  [6, 'Sóng 5 GHz (λ = 6 cm) tới máy thu theo hai đường chênh nhau 15 cm, bỏ qua đổi pha khi phản xạ. Kết quả là gì?', ['Triệt nhau, vì lệch 2,5 bước sóng', 'Cộng nhau, vì lệch 2,5 bước sóng', 'Cộng nhau, vì lệch 3 bước sóng', 'Triệt nhau, vì lệch 1,5 bước sóng'], '15/6 = 2,5. Lệch số bán nguyên lần bước sóng thì hai bản sao ngược pha.', 'da-duong.html'],
+  [6, 'Kênh có trải trễ 50 ns. Tín hiệu nào chịu fading phẳng?', ['Rộng 1 MHz', 'Rộng 40 MHz', 'Rộng 80 MHz', 'Rộng 160 MHz'], 'B_c ≈ 1/(50 ns) = 20 MHz. Chỉ tín hiệu hẹp hơn nhiều so với 20 MHz mới có fading phẳng.'],
+  [6, 'Loại fading nào khó xử lý nhất?', ['Nhanh và chọn lọc tần số', 'Nhanh và phẳng', 'Chậm và chọn lọc tần số', 'Chậm và phẳng'], 'Kênh vừa đổi nhanh vừa méo phổ, nên phải đo lại kênh liên tục cho từng phần của dải.'],
+  [6, 'Kênh Rician có K = 9, tổng công suất tán xạ là 1 µW. Đường nhìn thẳng mạnh bao nhiêu?', ['9 µW', '10 µW', '3 µW', '0,11 µW'], 'K = công suất đường nhìn thẳng chia cho công suất tán xạ, nên được 9 × 1 = 9 µW. 10 µW là tổng công suất thu.'],
+  [6, 'Cách nào làm giảm được ISI?', ['Dùng bộ cân bằng ở máy thu', 'Tăng công suất phát', 'Rút ngắn mỗi ký hiệu', 'Tăng số mức điều chế'], 'Bộ cân bằng bù lại méo của kênh. Tăng công suất làm bản sao trễ mạnh lên theo, còn ký hiệu ngắn đi thì ISI nặng thêm.'],
+
+  [7, 'Cần 30 Mbit/s dữ liệu có ích, dùng mã FEC tỉ lệ 5/6. Tốc độ thô phải là bao nhiêu?', ['36 Mbit/s', '25 Mbit/s', '35 Mbit/s', '180 Mbit/s'], '30/(5/6) = 36 Mbit/s. Ra 25 là nhân nhầm thay vì chia.'],
+  [7, 'Kênh 10 MHz, máy thu MRC có 5 ăng-ten, mỗi nhánh SNR = 3 (số lần). Dung lượng là bao nhiêu?', ['40 Mbit/s', '20 Mbit/s', '100 Mbit/s', '160 Mbit/s'], 'SNR sau MRC = 5 × 3 = 15; C = 10 × log_2 16 = 40 Mbit/s. Ra 100 là nhân 5 ở ngoài log như MIMO ghép kênh.'],
+  [7, 'Trạm phát 4 ăng-ten, điện thoại 2 ăng-ten. Tối đa truyền được mấy luồng cho điện thoại đó?', ['2', '4', '6', '8'], 'Số luồng không vượt quá số nhỏ hơn giữa ăng-ten phát và ăng-ten thu.'],
+  [7, 'Hệ số kênh h = 3 + 4j. MRC nhân tín hiệu thu với số nào, và được hệ số bao nhiêu?', ['3 − 4j, được 25', '3 + 4j, được 25', '3 − 4j, được 5', '−3 − 4j, được 7'], 'Nhân với liên hợp phức: (3 + 4j)(3 − 4j) = 9 + 16 = 25, là số thực nên các nhánh cùng pha.'],
+  [7, 'Ở băng 3 GHz, hai ăng-ten phân tập nên cách nhau ít nhất bao nhiêu?', ['5 cm', '10 cm', '2,5 cm', '50 cm'], 'λ = 10 cm, cần cách nhau từ λ/2 = 5 cm để hai đường fading gần như độc lập.'],
+
+  [8, 'LTE dùng khoảng cách sóng mang con 15 kHz. Phần có ích của ký hiệu dài bao nhiêu?', ['66,7 µs', '15 µs', '6,67 µs', '3,2 µs'], 'T = 1/Δf = 1/15 000 ≈ 66,7 µs. 3,2 µs là của WiFi 802.11a.', 'ofdm.html'],
+  [8, 'Kênh 10 MHz có trải trễ 1 µs, CP bằng 1/4 phần có ích. Chọn N nhỏ nhất là luỹ thừa của 2?', ['64', '32', '16', '128'], 'N ≥ τB/α = 10^−6 × 10^7 / 0,25 = 40, luỹ thừa của 2 kế tiếp là 64.', 'ofdm.html'],
+  [8, 'Trên cùng kênh và cùng kiểu điều chế, OFDM hơn hệ một sóng mang ở điểm nào?', ['Bền hơn trước đa đường', 'Nhanh gấp N lần nhờ N sóng mang con', 'Công suất đỉnh thấp hơn', 'Ít nhạy với lệch tần số hơn'], 'Tổng tốc độ gần như không đổi vì mỗi sóng mang con chậm đi N lần. PAPR và độ nhạy lệch tần của OFDM đều xấu hơn.'],
+  [8, 'OFDMA khác OFDM ở điểm nào?', ['Chia sóng mang con cho nhiều người cùng lúc', 'Cấp cho mỗi người một mã trực giao riêng', 'Cấp cho mỗi người một ăng-ten riêng', 'Bỏ tiền tố vòng để tăng tốc độ'], 'OFDM giao mọi sóng mang con cho một người tại mỗi thời điểm. Cấp mã riêng là cách của CDMA.'],
+  [8, 'CP dài quá mức cần thiết gây hại gì?', ['Phần thời gian chở dữ liệu ít đi', 'Các sóng mang con mất trực giao', 'Tiếng vọng gây ISI nhiều hơn', 'Phải dùng thêm băng thông'], 'CP bị bỏ đi ở máy thu. Hiệu suất T/(T + T_CP) giảm khi CP dài ra.', 'ofdm.html'],
+
+  [9, 'WCDMA có tốc độ chip 3,84 Mchip/s. Với hệ số trải SF = 64 thì tốc độ ký hiệu là bao nhiêu?', ['60 000 ký hiệu/s', '30 000 ký hiệu/s', '245 760 ký hiệu/s', '6000 ký hiệu/s'], 'R_s = R_c/SF = 3 840 000/64 = 60 000.'],
+  [9, 'Giải mã CDMA cho máy C ra tương quan bằng 0. Kết luận gì?', ['Máy C không phát', 'Máy C gửi bit 0', 'Máy C gửi bit 1', 'Máy C gửi hai bit trái nhau'], 'Bit 1 cho +k, bit 0 cho −k. Bằng 0 nghĩa là không có tín hiệu nào mang mã của C.', 'cdma.html'],
+  [9, 'A có mã (1; 1; 1; 1) gửi bit 0, B có mã (1; −1; 1; −1) gửi bit 1 (bit 0 gửi mã đảo). Trạm gốc thu được gì?', ['(0; −2; 0; −2)', '(2; 0; 2; 0)', '(0; 2; 0; 2)', '(−2; 0; −2; 0)'], 'A phát (−1; −1; −1; −1), B phát (1; −1; 1; −1); cộng từng chip được (0; −2; 0; −2).', 'cdma.html'],
+  [9, 'DSSS dùng phép XOR với mã 1011 cho mỗi bit. Gửi bit 1 thì phát chuỗi chip nào?', ['0100', '1011', '1111', '0000'], '1 XOR từng chip của 1011 ra 0100. Gửi bit 0 thì phát đúng 1011.'],
+  [9, 'Đổi hệ số trải phổ từ 16 lên 256 thì độ lợi xử lý tăng bao nhiêu?', ['12 dB', '16 dB', '24 dB', '240 dB'], '10 log(256/16) = 10 log 16 ≈ 12 dB. Đổi lại tốc độ dữ liệu giảm 16 lần.'],
+
+  [10, 'Slotted ALOHA có tải đưa vào G = 0,5. Thông lượng là bao nhiêu?', ['30%', '18%', '37%', '50%'], 'S = G e^−G = 0,5 × e^(−0,5) ≈ 0,30. 18% là của ALOHA thuần ở cùng tải.'],
+  [10, 'Cửa sổ tranh chấp ban đầu CW = 15. Sau hai lần gửi hỏng liên tiếp, CW bằng bao nhiêu?', ['63', '31', '45', '60'], '15 → 31 → 63: mỗi lần hỏng, số khe có thể chọn nhân đôi (16, 32, 64).', 'csma-ca.html'],
+  [10, 'Mạng 802.11a có CW = 15, khe 9 µs. Thời gian lùi trung bình là bao nhiêu?', ['67,5 µs', '135 µs', '34 µs', '9 µs'], 'Trung bình rút CW/2 = 7,5 khe; 7,5 × 9 = 67,5 µs.', 'csma-ca.html'],
+  [10, 'Tình huống nào là trạm phơi?', ['C muốn gửi cho D nhưng nghe thấy B đang phát nên nhịn', 'A và C không nghe thấy nhau, cùng gửi cho B', 'Hai trạm rút trùng số khe nên phát cùng lúc', 'Trạm ở gần AP lấn át khung của trạm ở xa'], 'Trạm phơi phải im dù có phát cũng không hại ai, nên phí kênh. Đáp án thứ hai là trạm ẩn, thứ tư là hiệu ứng chiếm giữ.', 'csma-ca.html'],
+  [10, 'Khung nào thuộc loại khung điều khiển?', ['CTS', 'Beacon', 'Probe request', 'Association request'], 'Khung điều khiển gồm RTS, CTS, ACK. Ba khung còn lại là khung quản lý.'],
+  [10, 'Điện thoại đổi sang AP khác trong cùng một ESS. Điều gì xảy ra với địa chỉ IP?', ['Giữ nguyên', 'Phải xin lại qua DHCP', 'Đổi theo địa chỉ MAC của AP mới', 'Bị xoá cho tới khi xác thực lại'], 'Các AP trong một ESS nối cùng một mạng qua hệ thống phân phối, nên chỉ đổi liên kết ở tầng 2 và phiên không đứt.'],
+
+  [11, 'Đi 2 ô theo một hướng, rẽ 60°, đi thêm 1 ô thì tới ô đồng kênh. Cỡ cụm N là bao nhiêu?', ['7', '3', '4', '9'], 'N = I² + J² + IJ = 4 + 1 + 2 = 7.', 'tai-su-dung.html'],
+  [11, 'Bán kính ô 1,5 km, cỡ cụm N = 7. Hai ô đồng kênh gần nhất cách nhau bao xa?', ['6,9 km', '10,5 km', '4,6 km', '4,0 km'], 'D = R√(3N) = 1,5 × √21 ≈ 6,9 km.', 'tai-su-dung.html'],
+  [11, 'N = 4, n = 4, đề cho chỉ xét 1 ô nhiễu. C/I là bao nhiêu?', ['21,6 dB', '13,8 dB', '10,8 dB', '43,2 dB'], '(√12)^4 = 144; 10 log 144 = 21,6 dB. 13,8 dB là khi xét 6 ô nhiễu, nên phải ghi rõ giả thiết.'],
+  [11, 'Ô nhận 15 Erlang với xác suất nghẽn 2%. Lưu lượng thực sự được phục vụ là bao nhiêu?', ['14,7 Erlang', '15,3 Erlang', '0,3 Erlang', '13 Erlang'], 'A_c = A(1 − P_B) = 15 × 0,98 = 14,7 Erlang. 0,3 Erlang là phần bị từ chối.'],
+  [11, 'Quy tắc nào ít gây chuyển giao thừa nhất?', ['Trạm cũ dưới ngưỡng và trạm mới hơn H dB', 'Trạm mới hơn trạm cũ H dB, không cần ngưỡng', 'Trạm cũ dưới ngưỡng và trạm mới mạnh hơn', 'Trạm mới mạnh hơn trạm cũ, không cần ngưỡng'], 'Phải thoả cả hai điều kiện nên máy chỉ chuyển khi thật sự cần, và không nhảy qua lại.', 'chuyen-giao.html'],
+
+  [12, 'Một sóng mang GSM có tốc độ 270,833 kbit/s. Mỗi người dùng được tốc độ thô bao nhiêu?', ['33,9 kbit/s', '270,8 kbit/s', '16,9 kbit/s', '9,6 kbit/s'], 'Chia cho 8 khe thời gian: 270,833/8 ≈ 33,9 kbit/s.'],
+  [12, 'Trong UMTS, nút nào kết hợp các luồng khi chuyển giao mềm?', ['RNC', 'Node B', 'SGSN', 'HLR'], 'RNC quản lý nhiều Node B nên nhận được các bản sao từ hai trạm và chọn hoặc ghép chúng.'],
+  [12, 'Chức năng của HSS trong 4G chuyển thành những phần nào trong lõi 5G?', ['UDM và AUSF', 'AMF và SMF', 'UPF và SMF', 'PCF và AMF'], 'UDM giữ dữ liệu thuê bao, AUSF lo xác thực. AMF và SMF tách ra từ MME.'],
+  [12, 'Kênh LTE 10 MHz có 50 khối tài nguyên, mỗi khối 84 phần tử trong 0,5 ms. Dùng 64-QAM, một lớp thì tốc độ thô là bao nhiêu?', ['50,4 Mbit/s', '25,2 Mbit/s', '33,6 Mbit/s', '100,8 Mbit/s'], '50 × 84 × 6/0,5 ms = 25 200 bit/0,5 ms = 50,4 Mbit/s. 33,6 là của 16-QAM.'],
+  [12, 'Máy chủ cách 1000 km, ánh sáng trong cáp quang đi 200 km mỗi ms. Riêng đường cáp làm trễ khứ hồi bao nhiêu?', ['10 ms', '5 ms', '20 ms', '2 ms'], 'RTT = 2 × 1000/200 = 10 ms. Vì vậy ứng dụng cần trễ thấp phải đặt máy chủ ở biên.'],
+  [12, 'Trạm gốc 5G tách thành CU và DU. DU lo phần việc nào?', ['Các lớp nhạy thời gian, đặt gần ăng-ten', 'Xác thực thuê bao, đặt trong mạng lõi', 'Cấp địa chỉ IP, đặt trong mạng lõi', 'Các lớp trên, phục vụ nhiều trạm từ xa'], 'DU xử lý phần cần phản ứng nhanh. CU lo các lớp trên, đặt xa được và quản lý nhiều DU.']
 ];
 
 // [chương, phát biểu, đúng hay sai, lý do, trang mô phỏng (nếu có)]
@@ -223,7 +297,44 @@ const DUNG_SAI = [
   [11, 'Femtocell thường đặt trong nhà và chỉ phục vụ một nhóm thuê bao đóng.', true, 'Picocell thì dùng cho đường phố, toà nhà công cộng và mở cho mọi thuê bao.'],
   [11, 'Đặt ngưỡng chuyển giao càng thấp càng tốt vì tránh được chuyển thừa.', false, 'Ngưỡng quá thấp làm máy bám trạm cũ tới khi tín hiệu quá yếu, cuộc gọi có thể rớt.', 'chuyen-giao.html'],
   [12, 'Trạng thái Inactive của 5G giúp cảm biến thức dậy nhanh với ít bản tin.', true, 'Mạng giữ lại thông tin thiết lập nên máy không phải làm lại từ đầu, hợp với thiết bị gửi ít và thưa.'],
-  [12, 'Trong lõi 5G, UPF vừa chuyển dữ liệu người dùng vừa cấp địa chỉ IP cho máy.', false, 'UPF chỉ chuyển dữ liệu. Việc cấp địa chỉ IP thuộc SMF.']
+  [12, 'Trong lõi 5G, UPF vừa chuyển dữ liệu người dùng vừa cấp địa chỉ IP cho máy.', false, 'UPF chỉ chuyển dữ liệu. Việc cấp địa chỉ IP thuộc SMF.'],
+  // Bổ sung 2
+  [1, 'Khi BER tăng 10 lần thì số bit lỗi trung bình trong mỗi khung cũng tăng 10 lần.', true, 'Số bit lỗi trung bình = L × p, tỉ lệ thuận với BER.'],
+  [1, 'Phổ cấp phép và phổ miễn phép khác nhau ở tính chất vật lý của sóng.', false, 'Chúng khác nhau ở quyền phát: ai được dùng và theo luật nào. Sóng thì lan truyền theo cùng quy luật.'],
+  [1, 'Hai sợi cáp mạng đặt cạnh nhau có thể dùng cùng dải tần mà gần như không nhiễu nhau.', true, 'Mỗi cáp là một môi trường riêng, có dây xoắn và vỏ chắn. Vô tuyến thì mọi người chung một môi trường.'],
+  [2, 'Hai sóng cùng tần số, mạnh bằng nhau và lệch pha 180° thì triệt tiêu khi gặp nhau.', true, 'Đỉnh của sóng này trùng với đáy của sóng kia nên tổng bằng 0. Đây là nguyên nhân của các hố fading.', 'da-duong.html'],
+  [2, 'Trong không khí, sóng 5 GHz tới máy thu nhanh hơn sóng 900 MHz.', false, 'Mọi sóng điện từ đều đi với tốc độ xấp xỉ c, không phụ thuộc tần số.'],
+  [2, 'Lệch pha 90° ứng với trễ một phần tư chu kỳ.', true, 'Một chu kỳ là 360°, nên 90° là 1/4 chu kỳ.'],
+  [3, 'Với M = 4, PSK và QAM vuông là cùng một chòm sao.', true, 'Bốn điểm ở bốn góc hình vuông cũng nằm trên một vòng tròn. Từ M = 16 trở lên hai kiểu mới khác nhau.', 'psk-qam.html'],
+  [3, 'Muốn đổi máy phát I/Q từ QPSK sang 16-QAM thì phải thêm một mạch xoay pha.', false, 'Chỉ cần cho I và Q mỗi nhánh 4 mức thay vì 2. Sơ đồ khối giữ nguyên.', 'may-phat-iq.html'],
+  [3, 'SNR giữ nguyên, băng thông tăng gấp đôi thì dung lượng Shannon tăng gấp đôi.', true, 'C = B log_2(1 + SNR) tỉ lệ thuận với B. Còn SNR nằm trong log nên tăng SNR chỉ làm C tăng chậm.'],
+  [4, 'Giảm từ 20 dBm xuống 10 dBm là công suất còn một nửa.', false, 'Giảm 10 dB là còn 1/10: từ 100 mW xuống 10 mW. Giảm 3 dB mới là còn một nửa.'],
+  [4, 'Ăng-ten đẳng hướng là ăng-ten lý tưởng, chỉ dùng làm chuẩn để so sánh.', true, 'Không có ăng-ten thật nào phát đều hoàn toàn theo mọi hướng. Đơn vị dBi so với ăng-ten lý tưởng này.'],
+  [4, 'EIRP luôn bằng công suất của máy phát.', false, 'EIRP còn cộng độ lợi ăng-ten và trừ suy hao cáp. Chỉ bằng nhau khi hai phần đó triệt tiêu.'],
+  [5, 'Tăng công suất phát 3 dB thì tầm phủ luôn tăng gấp đôi.', false, 'Với n = 2, 3 dB chỉ xa thêm 1,41 lần; n càng lớn thì càng ít. Muốn xa gấp đôi khi n = 2 phải thêm 6 dB.'],
+  [5, 'Khi dùng công thức Friis dạng tích, phải đổi độ lợi từ dBi ra số lần.', true, 'Dạng tích dùng W và số lần. Dạng cộng trừ mới dùng dBm, dBi, dB.'],
+  [5, 'Suy hao không gian tự do tăng theo tần số vì không khí hấp thụ sóng cao tần nhiều hơn.', false, 'Nguyên nhân là ăng-ten có cùng độ lợi ở tần số cao hứng được ít diện tích sóng hơn.'],
+  [6, 'Cùng một độ trễ của tiếng vọng, ký hiệu càng dài thì ISI càng nhẹ.', true, 'Tỉ lệ chồng lấn là τ/T_s, nên T_s lớn thì phần bị đè nhỏ đi. OFDM dựa vào chính điều này.', 'da-duong.html'],
+  [6, 'Máy đi bộ và máy trên ô tô dùng cùng tần số thì kênh của máy trên ô tô đổi nhanh hơn.', true, 'Độ dịch Doppler f_D = v/λ tỉ lệ thuận với vận tốc.'],
+  [6, 'Fading do toà nhà che khuất kéo dài nhiều giây thì chỉ cần xáo trộn là đủ.', false, 'Hố dài hơn nhiều so với độ sâu xáo trộn thì mọi từ mã đều hỏng. Cần tăng công suất, hạ tốc độ hoặc đổi trạm.'],
+  [7, 'Xáo trộn càng sâu thì càng hợp với thoại thời gian thực.', false, 'Xáo trộn sâu bắt máy thu đợi lâu mới ghép lại được. Thoại cần trễ thấp nên chỉ xáo trộn nông.'],
+  [7, 'MU-MIMO phục vụ nhiều máy cùng lúc trên cùng một tần số.', true, 'Trạm tạo búp sóng riêng cho từng máy nên các luồng tách nhau theo không gian.'],
+  [7, 'Tăng gấp đôi SNR làm dung lượng tăng nhiều như tăng gấp đôi số luồng MIMO.', false, 'SNR nằm trong log_2, gấp đôi chỉ thêm khoảng 1 bit/s trên mỗi Hz. Số luồng nằm ngoài log nên gấp đôi luồng là gấp đôi dung lượng.'],
+  [8, 'Trên cùng một kênh, tăng gấp đôi số sóng mang con thì ký hiệu dài gấp đôi.', true, 'Δf = B/N giảm một nửa, nên T = 1/Δf tăng gấp đôi.', 'ofdm.html'],
+  [8, 'Nên đặt các bit của một từ mã vào những sóng mang con sát nhau.', false, 'Một hố fading sẽ xoá cả cụm. Phải rải bit ra các sóng mang con xa nhau để mỗi từ mã chỉ mất vài bit.'],
+  [8, 'Tại đỉnh phổ của một sóng mang con, các sóng mang con khác đều bằng 0.', true, 'Đó là ý nghĩa của trực giao, đạt được khi Δf = 1/T.', 'ofdm.html'],
+  [9, 'Hệ số trải phổ càng lớn thì chống nhiễu càng tốt nhưng tốc độ dữ liệu càng thấp.', true, 'Độ lợi xử lý bằng 10 log SF, còn tốc độ ký hiệu bằng tốc độ chip chia cho SF.'],
+  [9, 'Máy thu FHSS không cần biết chuỗi nhảy tần của máy phát.', false, 'Hai bên phải nhảy theo cùng một dãy và cùng nhịp. Không biết dãy thì chỉ nghe được từng mẩu ngắn.'],
+  [9, 'WiFi 802.11 đời đầu dùng DSSS với 11 chip mỗi ký hiệu.', true, 'Tốc độ 11 Mchip/s cho 1 triệu ký hiệu mỗi giây: DBPSK được 1 Mbit/s, DQPSK được 2 Mbit/s.'],
+  [10, 'RTS/CTS giải quyết trọn vẹn cả trạm ẩn lẫn trạm phơi.', false, 'RTS/CTS chỉ giúp trạm ẩn, vì trạm ẩn nghe được CTS. 802.11 chấp nhận trạm phơi.', 'csma-ca.html'],
+  [10, 'Đang đếm lùi mà kênh bận thì trạm phải rút lại số khe mới.', false, 'Bộ đếm đóng băng rồi đếm tiếp từ số còn lại khi kênh rảnh đủ DIFS. Nhờ vậy trạm chờ lâu dần được ưu tiên.', 'csma-ca.html'],
+  [10, 'Cảm nhận sóng mang vật lý phát hiện được cả năng lượng từ nguồn không phải WiFi.', true, 'Trạm đo mức năng lượng trên kênh nên thấy cả lò vi sóng, Bluetooth. Cảm nhận ảo (NAV) thì phải giải mã được khung.'],
+  [11, 'Ô lục giác là hình dạng vùng phủ thật của trạm gốc.', false, 'Lục giác chỉ là mô hình để quy hoạch: lát kín và gần tròn nhất. Vùng phủ thật méo theo địa hình, nhà cửa.'],
+  [11, 'Chia ô để bán kính còn một nửa, với n = 4 thì công suất phát giảm được 12 dB.', true, 'ΔP = 10n log F = 40 log 2 ≈ 12 dB.'],
+  [11, 'Trong hệ LCC, cuộc gọi đến lúc hết kênh được xếp vào hàng chờ.', false, 'LCC bỏ luôn cuộc gọi, tính theo Erlang B. Xếp hàng chờ là LCD.'],
+  [12, 'Trong GSM, tám máy có thể dùng chung một sóng mang 200 kHz.', true, 'Mỗi khung TDMA có 8 khe, mỗi máy một khe. Đó là TDMA kết hợp FDMA.'],
+  [12, '5G NR bỏ OFDM và quay lại dùng CDMA.', false, '5G vẫn dùng OFDM, chỉ thêm khoảng cách sóng mang con linh hoạt: 15, 30, 60, 120 kHz.'],
+  [12, 'Các eNodeB trong LTE nối trực tiếp với nhau qua giao diện X2.', true, 'Nhờ X2, hai trạm tự thu xếp chuyển giao và phối hợp tránh nhiễu ở biên ô.']
 ];
 
 // [chương, câu hỏi, các ý chấm điểm, trang mô phỏng (nếu có)]. Mỗi ý 1 điểm, hoặc ghi [điểm, ý].
@@ -550,7 +661,138 @@ const TU_LUAN = [
     'WiFi tranh chấp: mỗi trạm tự nghe kênh và tự quyết định, phải tranh cho từng khung.',
     'Vì vậy có va chạm và độ trễ thay đổi, càng đông càng khó đoán.',
     'GSM lập lịch: trạm gốc cấp cho mỗi cuộc gọi một khe TDMA cố định, chỉ yêu cầu ban đầu mới phải tranh chấp.',
-    'Thoại cần trễ nhỏ và đều nên hợp với lập lịch; đổi lại khe bị bỏ phí khi không ai nói.']]
+    'Thoại cần trễ nhỏ và đều nên hợp với lập lịch; đổi lại khe bị bỏ phí khi không ai nói.']],
+  // Bổ sung 2
+  [1, 'Tái sử dụng tần số theo không gian là gì? Nêu các điều kiện vật lý để làm được, và cho một ví dụ.', [
+    'Hai nơi đủ xa nhau dùng cùng một tần số cùng lúc mà không làm hỏng liên lạc của nhau.',
+    'Suy hao theo khoảng cách phải đủ lớn, và khoảng cách giữa hai vùng đồng kênh đủ xa so với bán kính vùng phủ.',
+    'Công suất phát và ăng-ten ở các vùng tương đương nhau; tỉ số tín hiệu trên nhiễu tại máy thu vẫn trên ngưỡng giải điều chế.',
+    'Ví dụ: các ô đồng kênh trong mạng tế bào, hoặc hai AP cùng kênh 1 ở hai toà nhà xa nhau.']],
+  [1, 'Đường vô tuyến 20 Mbit/s có BER = 10^−5, khung dài 1000 byte. Tính số bit lỗi trung bình mỗi khung, xác suất khung đúng, số lần gửi trung bình cho một khung và thời gian trung bình giữa hai bit sai.', [
+    'L = 8000 bit, số bit lỗi trung bình Lp = 8000 × 10^−5 = 0,08.',
+    'Xác suất khung đúng = (1 − 10^−5)^8000 ≈ 0,923.',
+    'Nếu cứ hỏng thì gửi lại, trung bình cần 1/0,923 ≈ 1,08 lần gửi cho một khung.',
+    'Thời gian giữa hai bit sai = 1/(20 × 10^6 × 10^−5) = 5 ms.']],
+  [2, 'Sóng 2,4 GHz. Tính chu kỳ và bước sóng. Một bản sao tới trễ 0,1 ns thì lệch pha bao nhiêu độ? Trễ bao nhiêu thì hai bản sao ngược pha, và khi đó quãng đường dài thêm bao nhiêu?', [
+    'T = 1/(2,4 × 10^9) ≈ 0,417 ns; λ = 12,5 cm.',
+    'Trễ 0,1 ns: Δφ = 360° × 2,4 × 0,1 ≈ 86°.',
+    'Ngược pha (180°) khi trễ nửa chu kỳ, khoảng 0,208 ns.',
+    'Quãng đường dài thêm = λ/2 = 6,25 cm, nên chỉ cần xê dịch vài xentimét là mức thu thay đổi hẳn.'], 'da-duong.html'],
+  [2, 'Phân cực của sóng là gì? Vì sao ăng-ten phát dựng đứng còn ăng-ten thu nằm ngang thì gần như mất sóng? Vì sao trong nhà hiện tượng này đỡ nghiêm trọng hơn ngoài trời?', [
+    'Phân cực là phương dao động của điện trường, do hướng đặt ăng-ten phát quyết định.',
+    'Điện trường chỉ đẩy electron chạy dọc theo dây khi song song với dây; vuông góc thì gần như không sinh dòng điện.',
+    'Lệch 90° có thể mất từ 20 dB trở lên, lệch 45° mất khoảng 3 dB.',
+    'Trong nhà sóng phản xạ nhiều lần làm phương điện trường xoay đi, nên luôn có phần sóng song song với ăng-ten thu.']],
+  [3, 'Máy phát QPSK gửi điểm (I; Q) = (1; 1). Sóng mang máy thu lệch pha 30°. Tính điểm thu được. Có giải sai không? Giới hạn góc lệch là bao nhiêu, và nêu hai cách khắc phục.', [
+    'I′ = cos 30° − sin 30° ≈ 0,37; Q′ = sin 30° + cos 30° ≈ 1,37.',
+    'Cả hai vẫn dương nên còn trong góc phần tư thứ nhất: chưa sai, nhưng I′ gần 0 nên rất dễ sai khi có nhiễu.',
+    'QPSK chịu được lệch tối đa π/4 = 45°.',
+    'Khắc phục: vòng khoá pha (PLL), ký hiệu dẫn đường (pilot) hoặc điều chế vi sai DQPSK (nêu hai cách).'], 'lech-pha.html'],
+  [3, 'Hệ MFSK mang 2 bit mỗi ký hiệu, f_c = 1 MHz, f_d = 50 kHz, với f_i = f_c + (2i − 1 − M)f_d. Tìm M và các tần số. Vì sao không vẽ được MFSK bằng chòm sao I/Q như QAM? Tăng số bit mỗi ký hiệu thì phải trả giá gì?', [
+    'M = 2^2 = 4.',
+    'Bốn tần số: 850, 950, 1050 và 1150 kHz, cách nhau 2f_d = 100 kHz.',
+    'Mỗi tần số là một trục riêng vuông góc với các trục khác, nên cần M chiều chứ không phải mặt phẳng hai chiều.',
+    'Mỗi bit thêm vào làm số tần số tăng gấp đôi, nên băng thông tăng rất nhanh.']],
+  [4, 'Phân biệt dB, dBi, dBm và dBW. Các phép sau có nghĩa không, ra đơn vị gì: 20 dBm + 6 dBi; 20 dBm − (−70 dBm); 20 dBm + 20 dBm?', [
+    'dB và dBi là tỉ số: dB so hai công suất, dBi so độ lợi với ăng-ten đẳng hướng.',
+    'dBm và dBW là mức công suất tuyệt đối, so với 1 mW và 1 W; dBm = dBW + 30.',
+    '20 dBm + 6 dBi = 26 dBm, là một mức công suất. 20 dBm − (−70 dBm) = 90 dB, là tỉ số (ví dụ suy hao cho phép).',
+    '20 dBm + 20 dBm vô nghĩa. Muốn cộng hai nguồn phải đổi ra mW: 100 + 100 = 200 mW = 23 dBm.']],
+  [4, 'Máy phát 2 W, ăng-ten có độ lợi 10 lần. Tính EIRP theo W và dBm, mật độ công suất ở 200 m và ở 400 m. Nhận xét.', [
+    'EIRP = 2 × 10 = 20 W ≈ 43 dBm.',
+    'Ở 200 m: S = 20/(4π × 200²) ≈ 39,8 µW/m².',
+    'Ở 400 m: S ≈ 9,9 µW/m².',
+    'Khoảng cách gấp đôi thì mật độ còn 1/4 (giảm 6 dB), vì cùng năng lượng trải trên mặt cầu rộng gấp 4.']],
+  [5, 'Vì sao WiFi 5 GHz phủ hẹp hơn 2,4 GHz? Nêu lý do vẫn nên dùng 5 GHz trong toà nhà có nhiều AP.', [
+    'Suy hao không gian tự do tăng theo f²: 5 GHz mất thêm 20 log(5/2,4) ≈ 6,4 dB ở cùng khoảng cách.',
+    'Sóng 5 GHz xuyên tường kém hơn.',
+    'Băng 5 GHz rộng nên có nhiều kênh không chồng nhau và dùng được kênh 40, 80 MHz; băng 2,4 GHz chỉ có ba kênh 1, 6, 11.',
+    'Phủ hẹp lại có lợi khi nhiều AP: các AP cùng kênh ít nhiễu nhau hơn, và ít thiết bị khác chen vào.']],
+  [5, 'Vệ tinh cách mặt đất 36 000 km phát xuống ở 12 GHz với EIRP 50 dBW, chảo thu 35 dBi. Tính suy hao không gian tự do và công suất thu. Vì sao phải dùng chảo và phải có FEC mạnh?', [
+    'L = 20 log(12 × 10^9) + 20 log(3,6 × 10^7) − 147,56 ≈ 205,1 dB.',
+    'P_r = 50 + 35 − 205,1 ≈ −120,1 dBW, tức −90,1 dBm.',
+    'Chảo có độ lợi cao bù một phần suy hao rất lớn, và búp hẹp chỉ hướng vào một vệ tinh.',
+    'Tín hiệu yếu nên dễ lỗi, mà vòng khứ hồi rất dài nên không chờ gửi lại được; FEC cho máy thu tự sửa.']],
+  [6, 'Hai đường tới máy thu dài 10 m và 10,15 m (bỏ qua đổi pha khi phản xạ). Ở 5 GHz thì hai bản sao cộng hay triệt? Ở 2,4 GHz thì sao? Điều này minh hoạ loại fading nào?', [
+    'Hiệu đường đi ΔL = 15 cm.',
+    '5 GHz: λ = 6 cm, ΔL/λ = 2,5 nên hai bản sao triệt nhau.',
+    '2,4 GHz: λ = 12,5 cm, ΔL/λ = 1,2, tức lệch 0,2 bước sóng (72°) nên phần lớn vẫn cộng nhau.',
+    'Cùng một chỗ đứng mà tần số này mất, tần số kia còn: đó là fading chọn lọc tần số.'], 'da-duong.html'],
+  [6, 'Văn phòng có trải trễ 100 ns. Để ISI nhẹ, hệ một sóng mang chỉ cho phần chồng lấn tối đa 10% ký hiệu. Tính tốc độ ký hiệu tối đa và tốc độ bit với 64-QAM. Muốn đạt 54 Mbit/s thì phải làm gì?', [
+    'T_s ≥ 100 ns/0,1 = 1 µs.',
+    'Tốc độ ký hiệu tối đa 1 Mbaud, với 64-QAM được 6 Mbit/s.',
+    'Tăng công suất không giúp gì, vì trần này do trải trễ đặt ra chứ không phải do nhiễu.',
+    'Dùng nhiều sóng mang con song song (OFDM) kèm CP: mỗi sóng mang con vẫn chậm nhưng cộng lại đạt tốc độ cao. Hoặc dùng bộ cân bằng.']],
+  [7, 'So sánh phân tập chọn lọc và MRC về cách làm, SNR đạt được, chi phí. Cho hai nhánh có SNR là 5 và 3 (số lần), tính kết quả mỗi cách.', [
+    'Chọn lọc: đo rồi chỉ dùng ăng-ten mạnh nhất. MRC: xoay các nhánh về cùng pha rồi cộng có trọng số.',
+    'Chọn lọc được SNR = 5; MRC được SNR = 5 + 3 = 8, hơn 10 log(8/5) ≈ 2 dB.',
+    'Chọn lọc rẻ và đơn giản, nhưng bỏ phí năng lượng của nhánh kia.',
+    'MRC tốn mạch thu cho mỗi ăng-ten và phải biết hệ số kênh (cả biên độ và pha).']],
+  [7, 'Kênh rộng 20 MHz, SNR mỗi đường là 7 (số lần). Tính dung lượng của bốn trường hợp: SISO, phân tập 1 × 2, phân tập 2 × 2, MIMO ghép kênh 2 × 2. Nhận xét.', [
+    'SISO: 20 log_2(1 + 7) = 60 Mbit/s.',
+    'Phân tập 1 × 2: 20 log_2(1 + 14) ≈ 78 Mbit/s. Phân tập 2 × 2: 20 log_2(1 + 28) ≈ 97 Mbit/s.',
+    'MIMO ghép kênh 2 × 2: 2 × 60 = 120 Mbit/s.',
+    'Phân tập nằm trong log nên tăng chậm, ghép kênh nằm ngoài log nên tăng tuyến tính, nhưng cần kênh nhiều phản xạ và ma trận kênh khả nghịch.']],
+  [8, 'Phân biệt FDM, OFDM và OFDMA: ai dùng các sóng mang con, khoảng cách giữa chúng, và ưu điểm chính.', [
+    'FDM: nhiều nguồn, mỗi nguồn một kênh, giữa các kênh phải có dải bảo vệ nên phí phổ.',
+    'OFDM: dữ liệu của một nguồn chia ra nhiều sóng mang con chồng phổ nhưng trực giao, không cần dải bảo vệ giữa chúng.',
+    'OFDMA: chia các sóng mang con cho nhiều người cùng lúc.',
+    'OFDM bền với đa đường; OFDMA còn cho mỗi người dùng phần tần số đang tốt với họ và phục vụ được nhiều người gửi ít dữ liệu.']],
+  [8, 'Thiết kế hệ OFDM cho kênh 20 MHz có trải trễ 0,5 µs, CP bằng 1/8 phần có ích. Chọn N là luỹ thừa của 2 nhỏ nhất, rồi tính Δf, T, T_CP và hiệu suất thời gian.', [
+    'N ≥ τB/α = 0,5 × 20/(1/8) = 80, chọn N = 128.',
+    'Δf = 20 MHz/128 = 156,25 kHz; T = 6,4 µs.',
+    'T_CP = 6,4/8 = 0,8 µs, lớn hơn 0,5 µs nên đủ chặn ISI.',
+    'Hiệu suất = 6,4/7,2 ≈ 89%.'], 'ofdm.html'],
+  [9, 'Trải phổ dùng băng thông rộng hơn nhiều so với mức cần. Nêu ba lợi ích đổi lại được, và giải thích độ lợi xử lý bằng một ví dụ số.', [
+    'Chống nhiễu băng hẹp: nhiễu chỉ trúng một phần nhỏ của dải, hoặc bị trải loãng khi giải trải.',
+    'Khó nghe lén: không biết dãy nhảy hoặc mã trải thì tín hiệu giống như nhiễu.',
+    'Nhiều người dùng chung cùng dải tần, cùng lúc nhờ các mã khác nhau.',
+    'Độ lợi xử lý G_p = 10 log SF: ví dụ SF = 100 thì tín hiệu được nâng 20 dB so với nhiễu sau khi giải trải.']],
+  [9, 'WCDMA có 3,84 Mchip/s. Tính tốc độ ký hiệu và độ lợi xử lý khi SF = 256 và khi SF = 8. Thoại và tải dữ liệu nên dùng SF nào, vì sao?', [
+    'SF = 256: 15 000 ký hiệu/s, độ lợi 10 log 256 ≈ 24 dB.',
+    'SF = 8: 480 000 ký hiệu/s, độ lợi 10 log 8 ≈ 9 dB.',
+    'Thoại cần ít bit nên dùng SF lớn: độ lợi cao, phát công suất nhỏ, ít gây nhiễu cho người khác.',
+    'Dữ liệu cần nhanh nên dùng SF nhỏ, đổi lại phải có kênh tốt hoặc phát mạnh hơn.']],
+  [10, 'So sánh ba cách nghe kênh: 1-persistent, nonpersistent và p-persistent. Mỗi cách hợp khi nào?', [
+    '1-persistent: kênh vừa rảnh là phát ngay. Tận dụng kênh tốt khi vắng, nhưng hai trạm cùng đợi thì chắc chắn va chạm.',
+    'Nonpersistent: kênh bận thì hẹn một khoảng ngẫu nhiên rồi mới nghe lại. Ít va chạm khi đông, nhưng kênh có lúc bỏ trống.',
+    'p-persistent: kênh rảnh thì phát với xác suất p, không thì đợi khe sau. Cân bằng hai cách, phải chọn p hợp với số trạm.',
+    'Ethernet dùng 1-persistent vì phát hiện được va chạm sớm nên cái giá của va chạm nhỏ.']],
+  [10, 'Mạng 802.11a: DIFS 34 µs, lùi trung bình 67,5 µs, phần đầu PHY 20 µs, SIFS 16 µs, ACK 25 µs, tốc độ 54 Mbit/s, mỗi khung thêm 34 byte. Tính thông lượng khi tải mỗi khung là 200 byte và 1500 byte. Rút ra điều gì?', [
+    'Tải 200 byte: t_DATA = 20 + 8 × 234/54 ≈ 54,7 µs; tổng = 34 + 67,5 + 54,7 + 16 + 25 ≈ 197 µs.',
+    'Thông lượng ≈ 1600/197 ≈ 8 Mbit/s, chỉ khoảng 15% của 54 Mbit/s.',
+    'Tải 1500 byte: t_DATA ≈ 247 µs, tổng ≈ 390 µs, thông lượng ≈ 31 Mbit/s.',
+    'Phần phụ gần như cố định cho mỗi khung, nên khung ngắn rất phí. Vì vậy các chuẩn sau gộp nhiều khung vào một lần phát.'], 'csma-ca.html'],
+  [10, 'Laptop gửi một khung tới máy in, cả hai cùng nối vào một AP. Viết To DS, From DS và ba địa chỉ cho chặng lên AP và chặng xuống máy in. Vì sao cần nhiều hơn hai địa chỉ?', [
+    'Chặng lên: To DS = 1, From DS = 0; địa chỉ 1 = BSSID (AP), địa chỉ 2 = laptop, địa chỉ 3 = máy in.',
+    'Chặng xuống: To DS = 0, From DS = 1; địa chỉ 1 = máy in, địa chỉ 2 = BSSID, địa chỉ 3 = laptop.',
+    'Địa chỉ 1 và 2 luôn là máy nhận và máy phát của chặng vô tuyến này, dùng để biết ai phải thu và ai nhận ACK.',
+    'Khung đi qua AP trung gian nên phải có thêm địa chỉ 3 để giữ đích cuối (chặng lên) hoặc nguồn gốc (chặng xuống).']],
+  [11, 'So sánh chia nhỏ ô và chia sector: cách làm, vì sao tăng dung lượng, chi phí. Với n = 4, giảm bán kính ô còn một nửa thì cần bao nhiêu trạm và giảm công suất được bao nhiêu?', [
+    'Chia nhỏ ô: thay ô lớn bằng nhiều ô bán kính nhỏ, giảm công suất, giữ nguyên kế hoạch tái sử dụng; tần số được dùng lại nhiều lần hơn trên cùng diện tích.',
+    'Chia sector: giữ vị trí trạm, thay ăng-ten đa hướng bằng ba ăng-ten định hướng 120°; giảm nhiễu đồng kênh nên dùng được cụm N nhỏ hơn.',
+    'Chia ô tốn nhiều trạm mới và nhiều chuyển giao hơn; chia sector rẻ hơn, nhưng kênh của ô bị chia ba nên ghép kênh kém hiệu quả hơn.',
+    'Bán kính còn một nửa: số trạm tăng 4 lần, công suất giảm 10 × 4 × log 2 ≈ 12 dB.']],
+  [11, 'Vì sao CDMA dùng được cỡ cụm N = 1 còn GSM thì không? CDMA phải trả giá gì? LTE cũng dùng N = 1 thì xử lý nhiễu ở biên ô thế nào?', [
+    'GSM phân biệt các ô bằng tần số; hai ô kề dùng chung sóng mang thì nhiễu thẳng vào nhau, nên phải có N lớn hơn 1.',
+    'CDMA phân biệt bằng mã; tín hiệu của ô bên sau khi giải trải chỉ còn như nhiễu nền.',
+    'Cái giá: phải điều khiển công suất chặt và nhanh, dung lượng bị nhiễu giới hạn, vùng phủ co lại khi đông.',
+    'LTE để các trạm phối hợp qua X2, tránh cấp trùng khối tài nguyên cho các máy ở biên hai ô (ICIC).']],
+  [12, 'GSM chọn GMSK, LTE chọn SC-FDMA cho đường lên. Hai lựa chọn này có chung lý do gì? Giải thích, và cho biết vì sao đường xuống LTE vẫn dùng OFDMA.', [
+    'Lý do chung là pin và bộ khuếch đại của điện thoại: tín hiệu ít biến động biên độ thì khuếch đại chạy được gần mức tối đa, hiệu suất cao.',
+    'GMSK có biên độ không đổi, lại có pha trơn nên phổ gọn, ít lấn sang kênh bên.',
+    'SC-FDMA thêm khối DFT trước OFDM nên PAPR thấp hơn OFDMA (khoảng 5,4 so với 7,7 dB) mà vẫn giữ CP để chống đa đường.',
+    'Đường xuống do trạm gốc phát, có điện lưới và khuếch đại tốt nên chịu được PAPR cao, đổi lấy việc cấp tài nguyên linh hoạt cho nhiều người.']],
+  [12, 'Mô tả chuyển giao X2 trong LTE. Vì sao địa chỉ IP không đổi và ít mất gói? Khi nào phải dùng chuyển giao S1?', [
+    'Máy báo kết quả đo; trạm nguồn quyết định chuyển, xin trạm đích chuẩn bị tài nguyên qua X2, rồi ra lệnh cho máy chuyển sang.',
+    'Trong lúc máy chuyển, trạm nguồn chuyển tiếp các gói chưa giao xong sang trạm đích qua X2 nên ít mất gói.',
+    'PGW đứng yên và vẫn giữ IP của máy; mạng chỉ dời đầu đường hầm GTP sang trạm đích.',
+    'Dùng chuyển giao S1 khi hai trạm không có X2 hoặc phải đổi MME; khi đó MME điều hành.'], 'chuyen-giao.html'],
+  [12, 'Từ 2G đến 5G, mạng di động thay đổi theo những xu hướng nào về chuyển mạch, trạm gốc và mạng lõi? Mỗi xu hướng nêu một lợi ích.', [
+    'Chuyển mạch: 2G chuyển mạch kênh, 3G có cả kênh và gói, 4G và 5G chỉ còn gói IP. Lợi: tài nguyên không bị giữ khi im lặng, một mạng cho mọi dịch vụ.',
+    'Trạm gốc: 2G, 3G hai cấp (BSC, RNC); 4G gộp hết vào eNodeB nên trễ thấp.',
+    '5G lại tách gNB thành CU và DU để gom phần xử lý chung về một nơi, phần nhạy thời gian ở gần ăng-ten.',
+    'Mạng lõi: từ thiết bị chuyên dụng sang các chức năng phần mềm gọi nhau như dịch vụ. Lợi: đặt UPF ở biên và cắt lát mạng được.']]
 ];
 
 // Đề thi thử: mỗi đề 5 câu, mỗi câu hai ý A và B, tổng 2 điểm, cả đề 10 điểm
@@ -642,6 +884,63 @@ const DE_THI = [
       [0.5, 'A. Cập nhật khi sang vùng định vị mới. Báo mỗi lần đổi ô thì tốn báo hiệu và pin; không báo thì phải nhắn gọi khắp mạng; vùng định vị là điểm cân bằng.'],
       [0.5, 'B. Các hộp phần cứng trở thành chức năng phần mềm chạy trên đám mây, gọi nhau như dịch vụ, cắt lát được.'],
       [0.5, 'B. MME thành AMF và SMF; SGW và PGW thành UPF (việc cấp IP chuyển sang SMF); HSS thành UDM và AUSF.']]]
+  ],
+  [
+    ['A. Vì sao kênh không dây lỗi nhiều và khó dự đoán hơn cáp?\nB. Nêu cách mạng không dây đối phó với lỗi bit, với gói bị mất và với chất lượng kênh thay đổi.', [
+      [0.25, 'A. Năng lượng toả ra không gian nên tín hiệu thu yếu, giảm nhanh theo khoảng cách và vật cản.'],
+      [0.25, 'A. Môi trường chung nên có nhiễu từ các thiết bị khác.'],
+      [0.5, 'A. Đa đường làm các bản sao cộng hoặc triệt nhau; người và vật di chuyển nên mức thu đổi theo thời gian, vị trí.'],
+      [0.5, 'B. Lỗi bit: FEC gửi kèm bit dư để máy thu tự sửa. Gói mất: ACK và gửi lại ngay ở tầng liên kết.'],
+      [0.5, 'B. Kênh thay đổi: thích ứng tốc độ, kênh tốt dùng điều chế bậc cao, kênh xấu hạ xuống.']]],
+    ['Kênh rộng 10 MHz, SNR = 18 dB.\nA. Tính dung lượng Shannon. Nếu dùng 64-QAM thì giới hạn Nyquist là bao nhiêu?\nB. Hệ 10 Mbaud dùng 64-QAM mã 3/4 có nằm dưới giới hạn Shannon không? Đổi sang 256-QAM cùng mã thì sao?', [
+      [0.5, 'A. SNR = 10^1,8 ≈ 63 lần; C = 10 × log_2(64) ≈ 60 Mbit/s.'],
+      [0.5, 'A. Nyquist: 2 × 10 × 6 = 120 Mbit/s, chỉ đúng khi không có nhiễu; kênh này thực tế bị Shannon chặn ở 60.'],
+      [0.5, 'B. 64-QAM: 10 × 6 × 3/4 = 45 Mbit/s, dưới 60 nên về lý thuyết chạy được với mã đủ tốt.'],
+      [0.5, 'B. 256-QAM: 10 × 8 × 3/4 = 60 Mbit/s, chạm đúng trần Shannon nên thực tế sẽ lỗi nhiều, không dùng được.']], 'psk-qam.html'],
+    ['WiFi 6 kênh 80 MHz: khoảng cách sóng mang con 78,125 kHz, 980 sóng mang con dữ liệu, CP 1,6 µs.\nA. Tính tổng số sóng mang con, độ dài ký hiệu và tốc độ khi dùng 256-QAM mã 3/4, hai luồng.\nB. Vì sao OFDM biến fading chọn lọc thành fading phẳng? Sóng mang con rơi vào hố thì dữ liệu được cứu thế nào?', [
+      [0.5, 'A. N = 80/0,078125 = 1024; T = 12,8 µs nên cả ký hiệu dài 12,8 + 1,6 = 14,4 µs.'],
+      [0.5, 'A. R = 980 × 8 × 3/4 × 2/14,4 µs ≈ 817 Mbit/s.'],
+      [0.5, 'B. Mỗi sóng mang con hẹp hơn nhiều so với băng thông kết hợp của kênh, nên trong phạm vi của nó kênh gần như phẳng.'],
+      [0.5, 'B. Bit của mỗi từ mã được rải ra nhiều sóng mang con xa nhau, mỗi từ mã chỉ mất vài bit nên FEC sửa được.']], 'ofdm.html'],
+    ['A. Phân biệt trạm ẩn và trạm phơi: tình huống, hậu quả, cách xử lý trong 802.11.\nB. Vì sao WiFi nhân đôi cửa sổ tranh chấp sau mỗi lần hỏng? Cách này có mặt trái gì?', [
+      [0.5, 'A. Trạm ẩn: hai máy phát không nghe thấy nhau nhưng cùng gửi tới một máy thu, va chạm ở máy thu. Xử lý bằng RTS/CTS và NAV.'],
+      [0.5, 'A. Trạm phơi: máy nghe thấy người khác phát nên nhịn, dù phát cũng không hại ai; mất thông lượng. 802.11 chấp nhận, không xử lý.'],
+      [0.5, 'B. Va chạm lặp lại là dấu hiệu đông trạm; cửa sổ rộng hơn làm xác suất rút trùng số giảm, mạng tự giãn ra theo tải.'],
+      [0.5, 'B. Mặt trái: trễ tăng, và trạm vừa thành công quay về cửa sổ nhỏ nên dễ thắng tiếp, gây bất công ngắn hạn.']], 'csma-ca.html'],
+    ['A. So sánh điều khiển công suất vòng hở và vòng kín. Vì sao CDMA đặc biệt cần điều khiển công suất?\nB. Từ 3G lên 4G có ba thay đổi lớn nào, mỗi thay đổi đem lại gì?', [
+      [0.5, 'A. Vòng hở: máy tự ước lượng từ tín hiệu đường xuống, nhanh nhưng thô. Vòng kín: trạm đo rồi ra lệnh tăng giảm, chính xác hơn nhưng chậm hơn.'],
+      [0.5, 'A. CDMA dùng chung tần số nên máy ở gần quá mạnh sẽ lấn át máy ở xa; phải chỉnh để mọi máy tới trạm mạnh bằng nhau.'],
+      [0.25, 'B. Bỏ lõi chuyển mạch kênh: toàn IP, thoại đi qua VoLTE.'],
+      [0.25, 'B. Bỏ RNC, chức năng chuyển vào eNodeB: trễ thấp hơn.'],
+      [0.5, 'B. WCDMA thành OFDMA kết hợp MIMO: xử lý đa đường tốt hơn trên kênh rộng, tốc độ cao hơn.']]]
+  ],
+  [
+    ['A. Sóng sin mang dữ liệu bằng ba thuộc tính nào? Vì sao pha cần một mốc so sánh, và DPSK tránh điều đó thế nào?\nB. Vì sao độ lợi ăng-ten không phải là khuếch đại? EIRP là gì?', [
+      [0.5, 'A. Biên độ, tần số, pha. Pha chỉ cho biết sóng lệch bao nhiêu so với một sóng khác, nên máy thu phải có sóng tham chiếu cùng pha.'],
+      [0.5, 'A. DPSK mang tin bằng độ đổi pha so với ký hiệu ngay trước, nên lấy chính ký hiệu trước làm mốc.'],
+      [0.5, 'B. Ăng-ten là linh kiện thụ động, chỉ dồn công suất về một hướng và hướng khác yếu đi; tổng công suất không tăng.'],
+      [0.5, 'B. EIRP là công suất mà ăng-ten đẳng hướng phải phát để tạo cùng cường độ ở hướng mạnh nhất; bằng công suất phát + độ lợi − suy hao cáp.']]],
+    ['Liên kết 5 GHz dài 100 m, công suất phát 23 dBm, hai ăng-ten 3 dBi, độ nhạy −75 dBm.\nA. Tính suy hao không gian tự do, công suất thu và độ dự trữ.\nB. Nếu môi trường có n = 3 (tham chiếu 1 m) thì sao? Nêu hai cách khắc phục.', [
+      [0.5, 'A. L = 20 log(5 × 10^9) + 20 log 100 − 147,56 ≈ 86,4 dB.'],
+      [0.5, 'A. P_r = 23 + 3 + 3 − 86,4 = −57,4 dBm; dự trữ 17,6 dB.'],
+      [0.5, 'B. L = 20 log(5 × 10^9) + 30 log 100 − 147,56 ≈ 106,4 dB; P_r ≈ −77,4 dBm, thấp hơn độ nhạy 2,4 dB nên không liên lạc được.'],
+      [0.5, 'B. Khắc phục (nêu hai cách): ăng-ten độ lợi cao hơn, thêm AP để rút ngắn khoảng cách, hạ tốc độ để độ nhạy tốt hơn, chuyển sang băng 2,4 GHz.']]],
+    ['Mã A = (1; 1; −1; −1), mã B = (1; −1; −1; 1). Bit 1 gửi đúng mã, bit 0 gửi mã đảo. A gửi bit 0 và B gửi bit 1 cùng lúc.\nA. Chứng tỏ hai mã trực giao, tìm tín hiệu tổng và giải mã cho từng người.\nB. So sánh chuyển giao cứng và chuyển giao mềm. Vì sao CDMA làm được chuyển giao mềm?', [
+      [0.25, 'A. A·B = 1 − 1 + 1 − 1 = 0 nên trực giao.'],
+      [0.25, 'A. A phát (−1; −1; 1; 1), B phát (1; −1; −1; 1), tổng là (0; −2; 0; 2).'],
+      [0.5, 'A. Nhân với mã A: 0 − 2 + 0 − 2 = −4, bit 0. Nhân với mã B: 0 + 2 + 0 + 2 = +4, bit 1.'],
+      [0.5, 'B. Cứng: ngắt trạm cũ rồi nối trạm mới, có gián đoạn ngắn, không tốn thêm tài nguyên. Mềm: nối cả hai rồi mới bỏ trạm cũ, bền ở biên ô, tốn tài nguyên hai trạm.'],
+      [0.5, 'B. Các ô CDMA dùng chung tần số (N = 1), nên máy thu được cả hai trạm cùng lúc mà không phải đổi tần số.']], 'cdma.html'],
+    ['A. Một laptop vào mạng WiFi qua những bước nào? Quét chủ động khác quét thụ động ra sao?\nB. Đang gọi video mà đổi AP trong cùng một ESS thì cuộc gọi vẫn sống, sang WiFi của quán bên cạnh thì đứt. Vì sao?', [
+      [0.5, 'A. Quét tìm AP → liên kết với AP (tầng 2) → lấy địa chỉ IP, router cổng qua DHCP (tầng 3) → xác thực.'],
+      [0.5, 'A. Thụ động: chờ beacon, khoảng 100 ms mỗi kênh. Chủ động: gửi probe và chờ trả lời, chỉ 10 đến 20 ms.'],
+      [0.5, 'B. Trong một ESS các AP nối cùng một mạng nên IP giữ nguyên; chỉ đổi liên kết ở tầng 2, phiên không bị ảnh hưởng.'],
+      [0.5, 'B. Sang mạng khác phải lấy IP mới và xác thực lại; phiên gắn với IP cũ nên đứt.']]],
+    ['A. Hệ thống có 360 kênh, yêu cầu C/I ≥ 12 dB, n = 4, tính 6 ô nhiễu. Tìm cỡ cụm N nhỏ nhất và số kênh mỗi ô.\nB. Cắt lát mạng và điện toán biên trong 5G là gì? Mỗi thứ giải quyết vấn đề nào?', [
+      [0.5, 'A. 12 dB ≈ 15,85 lần; N ≥ (1/3)√(6 × 15,85) ≈ 3,25.'],
+      [0.5, 'A. Giá trị hợp lệ kế tiếp là N = 4; mỗi ô có 360/4 = 90 kênh.'],
+      [0.5, 'B. Cắt lát: nhiều mạng logic cách ly trên cùng phần cứng, để các nhóm dịch vụ có nhu cầu trái nhau (tốc độ, trễ, số thiết bị) không ảnh hưởng nhau.'],
+      [0.5, 'B. Điện toán biên: đặt UPF và máy chủ gần người dùng, bỏ quãng cáp dài nên trễ khứ hồi thấp.']], 'tai-su-dung.html']
   ]
 ];
 
@@ -768,6 +1067,51 @@ const BOI_CANH = [
         'Máy đo tín hiệu các ô và báo cáo; chỉ chuyển khi ô mới mạnh hơn ô cũ một biên trễ, để tránh ping-pong.',
         'LTE chuyển giao cứng; nếu hai trạm có liên kết X2 thì trạm nguồn chuyển tiếp các gói chưa được xác nhận sang trạm đích, nên chỉ gián đoạn rất ngắn.',
         'Địa chỉ IP không đổi vì PGW cấp IP và đứng yên, chỉ đầu đường hầm phía trạm gốc được dời.'], 'chuyen-giao.html']
+    ]
+  },
+  {
+    ten: 'Nhà máy dùng mạng 5G riêng',
+    mo: `Một nhà máy dựng mạng 5G riêng ở băng 3,5 GHz để nối robot, camera và cảm biến.
+• Trạm gốc: công suất phát 30 dBm, ăng-ten 10 dBi. Thiết bị: ăng-ten 0 dBi.
+• Suy hao: L(d) = 43,3 + 30 log d (d tính bằng mét). Tường kho mất thêm 15 dB.
+• Kênh 100 MHz, khoảng cách sóng mang con 30 kHz, 273 khối tài nguyên; mỗi khối 12 sóng mang con, mỗi slot 0,5 ms có 14 ký hiệu.
+• Độ nhạy: 256-QAM cần từ −70 dBm, QPSK cần từ −95 dBm.
+• Robot cách trạm 50 m, không bị chắn. Trễ khứ hồi cho phép tối đa 10 ms; phần vô tuyến mất 2 ms, máy chủ xử lý mất 2 ms.
+• Máy chủ điều khiển có thể đặt ở trung tâm dữ liệu cách 1200 km hoặc đặt ngay tại nhà máy. Ánh sáng trong cáp quang đi 200 km mỗi ms.
+• 10 camera ở gần trạm, mỗi cái gửi lên 25 Mbit/s. Đường lên được dành 40% thời gian.
+• 2000 cảm biến chạy pin đặt trong kho, chỗ xa nhất cách trạm 200 m, sau một bức tường. Mỗi cái gửi 100 byte mỗi phút.`,
+    tn: [
+      ['EIRP của trạm gốc là bao nhiêu?', ['40 dBm, tức 10 W', '40 dBm, tức 1 W', '20 dBm, tức 0,1 W', '300 dBm, tức 1 kW'], '30 dBm + 10 dBi = 40 dBm = 10 000 mW = 10 W. Theo dB thì cộng chứ không nhân.'],
+      ['Phần có ích của mỗi ký hiệu OFDM dài bao nhiêu?', ['33,3 µs', '66,7 µs', '30 µs', '3,2 µs'], 'T = 1/Δf = 1/30 000 ≈ 33,3 µs. 66,7 µs là của LTE với 15 kHz.', 'ofdm.html'],
+      ['Một khối tài nguyên trong mạng này rộng bao nhiêu?', ['360 kHz', '180 kHz', '420 kHz', '30 kHz'], '12 × 30 kHz = 360 kHz. 180 kHz là của LTE; 14 là số ký hiệu theo thời gian, không phải số sóng mang con.'],
+      ['Xếp robot, cảm biến và camera (theo thứ tự đó) vào các lớp dịch vụ 5G.', ['URLLC, mMTC, eMBB', 'eMBB, mMTC, URLLC', 'URLLC, eMBB, mMTC', 'mMTC, URLLC, eMBB'], 'Robot cần trễ thấp và tin cậy, cảm biến có rất nhiều cái và ít dữ liệu, camera cần tốc độ cao.']
+    ],
+    tl: [
+      ['Tính công suất thu ở robot và ở cảm biến xa nhất. Mỗi nơi dùng được điều chế nào và còn dự trữ bao nhiêu?', [
+        'Robot: L = 43,3 + 30 log 50 ≈ 94,3 dB; P_r = 30 + 10 − 94,3 = −54,3 dBm.',
+        'Robot dùng được 256-QAM, dự trữ 15,7 dB so với −70 dBm.',
+        'Cảm biến: L = 43,3 + 30 log 200 + 15 ≈ 127,3 dB; P_r ≈ −87,3 dBm.',
+        'Cảm biến không đủ cho 256-QAM, chỉ dùng QPSK với dự trữ 7,7 dB; cần cẩn thận vì hàng hoá che khuất có thể làm mất thêm.']],
+      ['Tính tốc độ thô của cả kênh với 256-QAM, một luồng. Sau khi nhân mã 3/4, trừ 20% cho kênh điều khiển và chỉ lấy phần đường lên, có đủ cho 10 camera không? Nếu không thì làm gì?', [
+        'Mỗi slot: 273 × 12 × 14 × 8 ≈ 367 000 bit; chia 0,5 ms được khoảng 734 Mbit/s.',
+        'Còn lại: 734 × 3/4 × 0,8 × 0,4 ≈ 176 Mbit/s cho đường lên.',
+        'Camera cần 10 × 25 = 250 Mbit/s nên không đủ.',
+        'Cách xử lý: dùng hai luồng MIMO (khoảng 352 Mbit/s), hoặc tăng phần thời gian cho đường lên, hoặc nén video mạnh hơn.']],
+      ['Tính trễ khứ hồi khi máy chủ đặt ở xa và khi đặt tại nhà máy. Phương án nào đạt yêu cầu? 5G hỗ trợ phương án đó bằng gì?', [
+        'Đặt xa: cáp mất 2 × 1200/200 = 12 ms, cộng 2 + 2 được 16 ms, vượt 10 ms.',
+        'Đặt tại nhà máy: cáp gần như 0, tổng khoảng 4 ms, đạt yêu cầu.',
+        'Tăng tốc độ đường truyền không giúp được, vì 12 ms là do quãng đường và tốc độ ánh sáng.',
+        'Lõi 5G cho phép đặt UPF ngay tại nhà máy (điện toán biên) nên dữ liệu không phải đi vòng về lõi trung tâm.']],
+      ['Tính tổng tốc độ của 2000 cảm biến. Khó khăn thật sự của nhóm này là gì, và 5G giúp thế nào?', [
+        '2000 × 800 bit/60 s ≈ 26,7 kbit/s, rất nhỏ so với dung lượng kênh.',
+        'Khó khăn là số thiết bị lớn: nếu mỗi lần gửi đều phải thiết lập lại kết nối thì bản tin báo hiệu nhiều hơn cả dữ liệu.',
+        'Cảm biến chạy pin nên phải ngủ gần như cả ngày, mỗi lần thức càng ngắn càng tốt.',
+        'Trạng thái Inactive giữ sẵn thiết lập nên máy thức dậy gửi nhanh với ít bản tin rồi ngủ lại; lớp mMTC được thiết kế cho nhu cầu này.']],
+      ['Vì sao nên cắt lát mạng cho nhà máy này thay vì để mọi thiết bị dùng chung như nhau?', [
+        'Ba nhóm có nhu cầu trái nhau: robot cần trễ thấp và tin cậy, camera cần tốc độ, cảm biến cần số lượng và tiết kiệm pin.',
+        'Dùng chung thì camera có thể chiếm hết tài nguyên lúc cao điểm, làm lệnh điều khiển robot bị trễ.',
+        'Mỗi lát là một mạng logic cách ly trên cùng phần cứng, có tài nguyên và cấu hình riêng (ví dụ lát robot dùng UPF tại chỗ).',
+        'Không phải xây ba mạng riêng, và sự cố hoặc quá tải ở một lát ít ảnh hưởng tới lát khác.']]
     ]
   }
 ];

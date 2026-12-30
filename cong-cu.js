@@ -1,4 +1,5 @@
-// Hai popup dùng chung cho mọi trang: bảng công thức và máy tính. chung.js nạp tệp này và tạo hai nút mở.
+// Ba popup dùng chung cho mọi trang: lý thuyết, công thức và máy tính. chung.js nạp tệp này và tạo các nút mở.
+// Nội dung lý thuyết nằm ở ly-thuyet.js.
 (() => {
 /* ---------- Bảng công thức ----------
    Mỗi dòng: [chương, tên, [công thức], giải thích]. Công thức viết kiểu LaTeX rút gọn, xem hàm tex().
@@ -265,13 +266,39 @@ const PHIM = [
 const hop = (id, ten, ruot) => `<dialog class="pop" id="${id}" aria-labelledby="${id}-ten"><div class="pop-dau"><h2 id="${id}-ten">${ten}</h2><button type="button" data-dong aria-label="Đóng">✕</button></div>${ruot}</dialog>`;
 const giai = s => s.replace(/\$([^$]+)\$/g, (_, t) => tex(t));
 
+// Popup có danh sách chia theo chương, lọc theo chương và tìm theo chữ. Mỗi mục lọc được mang class "muc".
+const hopChuong = (id, ten, goiY, noiDung) => hop(id, ten, `
+    <div class="ct-loc"><select aria-label="Chương"><option value="0">Tất cả các chương</option>${TEN_CHUONG.map((t, i) => `<option value="${i + 1}">${i + 1}. ${t}</option>`).join('')}</select>
+    <input type="text" placeholder="Tìm: ${goiY}…" aria-label="Tìm trong ${ten.toLowerCase()}" autocomplete="off"></div>
+    <div class="ct-ds" tabindex="0">${TEN_CHUONG.map((t, i) => `<div data-chuong="${i + 1}"><h3>Chương ${i + 1}. ${t}</h3>${noiDung(i + 1)}</div>`).join('')}
+    <p class="trong" role="status" hidden>Không tìm thấy mục nào. Thử từ khoá ngắn hơn.</p></div>`);
+const cacCongThuc = ch => CONG_THUC.filter(c => c[0] === ch)
+  .map(([, t, f, k]) => `<div class="ct muc"><b>${t}</b><div class="ct-f">${f.map(x => `<span>${tex(x, true)}</span>`).join('')}</div><p class="sub">${giai(k)}</p></div>`).join('');
+
+// Đổi một chương trong ly-thuyet.js sang HTML, cách viết ghi ở đầu tệp đó
+function lyThuyet(ch) {
+  const chu = s => giai(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const LOAI = [
+    [/^- /, ds => `<ul>${ds.map(d => `<li class="muc">${chu(d)}</li>`).join('')}</ul>`],
+    [/^\|/, ds => `<div class="muc bang-lt"><table>${ds.map((d, i) => `<tr>${d.replace(/\|\s*$/, '').split('|').map(o => i ? `<td>${chu(o.trim())}</td>` : `<th>${chu(o.trim())}</th>`).join('')}</tr>`).join('')}</table></div>`],
+    [/^## /, ds => ds.map(d => `<h4>${chu(d)}</h4>`).join('')],
+    [/^\? /, ds => `<div class="muc hoi"><b>${chu(ds[0])}</b><ul>${ds.slice(1).map(d => `<li>${chu(d.slice(2))}</li>`).join('')}</ul></div>`]
+  ];
+  const nhom = [];
+  for (const d of LY_THUYET[ch - 1].trim().split('\n')) {
+    const loai = LOAI.find(([re]) => re.test(d)), cuoi = nhom.at(-1);
+    if (d.startsWith('> ')) cuoi.ds.push(d);
+    else if (!loai) nhom.push({ ds: [] });
+    else if (cuoi?.loai === loai && !d.startsWith('? ')) cuoi.ds.push(d.replace(loai[0], ''));
+    else nhom.push({ loai, ds: [d.replace(loai[0], '')] });
+  }
+  return nhom.map(n => n.loai ? n.loai[1](n.ds) : '').join('')
+    + `<p class="tiep"><button type="button" class="lk" data-den="cc-ct" data-ch="${ch}">Xem công thức chương ${ch}</button><a href="on-tap.html?c=${ch}">Làm câu hỏi chương ${ch}</a></p>`;
+}
+
 document.body.insertAdjacentHTML('beforeend',
-  hop('cc-ct', 'Tổng hợp công thức', `
-    <div class="ct-loc"><select id="ct-chuong" aria-label="Chương"><option value="0">Tất cả các chương</option>${TEN_CHUONG.map((t, i) => `<option value="${i + 1}">${i + 1}. ${t}</option>`).join('')}</select>
-    <input type="text" id="ct-tim" placeholder="Tìm: Shannon, suy hao…" aria-label="Tìm công thức" autocomplete="off"></div>
-    <div class="ct-ds" id="ct-ds" tabindex="0">${TEN_CHUONG.map((ten, i) => `<div data-chuong="${i + 1}"><h3>Chương ${i + 1}. ${ten}</h3>${CONG_THUC.filter(c => c[0] === i + 1)
-      .map(([, t, f, k]) => `<div class="ct"><b>${t}</b><div class="ct-f">${f.map(x => `<span>${tex(x, true)}</span>`).join('')}</div><p class="sub">${giai(k)}</p></div>`).join('')}</div>`).join('')}
-    <p id="ct-trong" role="status" hidden>Không tìm thấy công thức nào. Thử từ khoá ngắn hơn.</p></div>`)
+  hopChuong('cc-lt', 'Lý thuyết', 'trạm ẩn, chuyển giao', lyThuyet)
+  + hopChuong('cc-ct', 'Tổng hợp công thức', 'Shannon, suy hao', cacCongThuc)
   + hop('cc-mt', 'Máy tính', `
     <input type="text" id="mt-bt" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Biểu thức" placeholder="Ví dụ: 10log(4)">
     <div id="mt-kq" role="status"></div>
@@ -279,38 +306,53 @@ document.body.insertAdjacentHTML('beforeend',
     <div class="mt-goc"><span>Góc tính theo</span><label><input type="radio" name="mt-goc" value="do" checked> độ</label><label><input type="radio" name="mt-goc" value="rad"> radian</label></div>
     <details><summary>Cách gõ</summary><ul class="sub"><li>log là cơ số 10, ln là cơ số e.</li><li>Cơ số khác: log(8; 2) = 3. Ngăn bằng dấu chấm phẩy.</li><li>Dấu phẩy và dấu chấm đều là dấu thập phân.</li><li>2,4E9 nghĩa là 2,4 × 10<sup>9</sup>.</li><li>Nhấn Enter để tính, Esc để đóng.</li></ul></details>`));
 
-const ct = $('cc-ct'), mt = $('cc-mt');
+const lt = $('cc-lt'), ct = $('cc-ct'), mt = $('cc-mt');
 const nut = d => document.querySelector(`[data-mo="${d.id}"]`);
 const dong = d => { if (d.open) { d.close(); nut(d).setAttribute('aria-expanded', 'false'); } };
 function mo(d) {
-  // Màn hình hẹp không đủ chỗ cho cả hai popup
-  if (matchMedia('(max-width: 1000px)').matches) dong(d === ct ? mt : ct);
-  d.show();
+  // Lý thuyết và công thức dùng chung chỗ bên trái; màn hình hẹp thì mỗi lúc chỉ mở một popup
+  const hep = matchMedia('(max-width: 1000px)').matches;
+  for (const k of [lt, ct, mt]) if (k !== d && (hep || (k !== mt && d !== mt))) dong(k);
+  if (!d.open) d.show();
   nut(d).setAttribute('aria-expanded', 'true');
-  (d === ct ? $('ct-ds') : $('mt-bt')).focus();
+  (d === mt ? $('mt-bt') : d.querySelector('.ct-ds')).focus();
 }
-for (const d of [ct, mt]) {
+for (const d of [lt, ct, mt]) {
   nut(d).onclick = () => d.open ? dong(d) : mo(d);
   d.querySelector('[data-dong]').onclick = () => { dong(d); nut(d).focus(); };
   d.addEventListener('keydown', e => { if (e.key === 'Escape') { dong(d); nut(d).focus(); } });
 }
 
-/* Lọc công thức. Tìm không cần gõ dấu. */
-const boDau = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
-const muc = [...ct.querySelectorAll('.ct')];
-const chuTim = muc.map((el, i) => boDau([TEN_CHUONG[CONG_THUC[i][0] - 1], ...CONG_THUC[i].flat()].join(' ').replace(/[$"\\{}]/g, '')));
-function loc() {
-  const tu = boDau($('ct-tim').value).split(/\s+/).filter(Boolean), ch = $('ct-chuong').value;
-  muc.forEach((el, i) => { el.hidden = !tu.every(t => chuTim[i].includes(t)) || (ch !== '0' && CONG_THUC[i][0] !== +ch); });
-  ct.querySelectorAll('[data-chuong]').forEach(c => { c.hidden = !c.querySelector('.ct:not([hidden])'); });
-  $('ct-trong').hidden = muc.some(el => !el.hidden);
-  $('ct-ds').scrollTop = 0;
+/* Lọc theo chương và tìm theo chữ, không cần gõ dấu. Trả về hàm mở đúng một chương. */
+const boDau = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/[–−]/g, '-').toLowerCase();
+function boLoc(d) {
+  const chon = d.querySelector('select'), tim = d.querySelector('input'), ds = d.querySelector('.ct-ds');
+  const muc = [...d.querySelectorAll('.muc')].map(el => {
+    const ch = el.closest('[data-chuong]');
+    return { el, ch: ch.dataset.chuong, chu: boDau(ch.querySelector('h3').textContent + ' ' + el.textContent) };
+  });
+  const loc = () => {
+    const tu = boDau(tim.value).split(/\s+/).filter(Boolean);
+    for (const m of muc) m.el.hidden = !tu.every(t => m.chu.includes(t)) || (chon.value !== '0' && m.ch !== chon.value);
+    d.querySelectorAll('[data-chuong]').forEach(c => { c.hidden = !c.querySelector('.muc:not([hidden])'); });
+    d.querySelectorAll('h4, .tiep').forEach(h => { h.hidden = tu.length > 0; });
+    d.querySelector('.trong').hidden = muc.some(m => !m.el.hidden);
+    ds.scrollTop = 0;
+  };
+  const den = ch => { chon.value = ch; tim.value = ''; loc(); };
+  chon.onchange = () => den(chon.value);
+  tim.oninput = () => { chon.value = '0'; loc(); };   // tìm thì tìm trong mọi chương
+  return den;
 }
-$('ct-chuong').onchange = () => { $('ct-tim').value = ''; loc(); };
-$('ct-tim').oninput = () => { $('ct-chuong').value = '0'; loc(); };   // tìm thì tìm trong mọi chương
+const denChuong = { 'cc-lt': boLoc(lt), 'cc-ct': boLoc(ct) };
+// Nút ở nơi khác mở popup tại một chương: <button data-den="cc-lt" data-ch="8">
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-den]');
+  if (b) { denChuong[b.dataset.den](b.dataset.ch); mo($(b.dataset.den)); }
+});
 // Ở trang mô phỏng thì mở sẵn chương của trang đó
 const trang = PAGES.find(p => p.f === location.pathname.split('/').pop());
-if (trang) { $('ct-chuong').value = parseInt(trang.ch.slice(7)); loc(); }
+if (trang) for (const den of Object.values(denChuong)) den(parseInt(trang.ch.slice(7)));
 
 /* Máy tính */
 const bt = $('mt-bt'), kq = $('mt-kq');

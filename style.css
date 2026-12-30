@@ -30,14 +30,14 @@ html { scroll-padding-top: 64px; }
 .top .mo [aria-expanded=true] { border-color: var(--ink); background: var(--grid); }
 .bottom { padding-bottom: 48px; font-size: 15px; }
 
-/* Hai popup trong cong-cu.js: công thức bên trái, máy tính bên phải */
+/* Các popup trong cong-cu.js: lý thuyết và công thức bên trái, máy tính bên phải */
 .pop { position: fixed; inset: auto; bottom: 16px; z-index: 10; margin: 0; padding: 12px 16px 16px; max-height: calc(100dvh - 88px); color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 10px; box-shadow: 0 8px 32px rgb(0 0 0 / .22); }
 .pop[open] { display: flex; flex-direction: column; }
 .pop [hidden] { display: none; }
 .pop-dau { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .pop h2 { font-size: 17px; margin: 0; padding: 0; }
 .pop-dau button { border: 0; background: none; width: 40px; margin-right: -10px; }
-#cc-ct { left: 16px; width: min(620px, 100vw - 404px); height: 720px; }
+#cc-lt, #cc-ct { left: 16px; width: min(620px, 100vw - 404px); height: 720px; }
 .ct-loc { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .ct-loc > * { flex: 1 1 200px; min-width: 0; width: auto; }
 .ct-ds { overflow-y: auto; flex: 1; min-height: 0; margin: 0 -16px -16px; padding: 0 16px 16px; border-top: 1px solid var(--grid); }
@@ -47,6 +47,16 @@ html { scroll-padding-top: 64px; }
 .ct b { font-size: 15px; }
 .ct-f { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; margin: 8px 0; font-size: 18px; }
 .ct-f span { max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.ct-ds h4 { margin: 14px 0 0; font-size: 15px; color: var(--ink2); }
+.ct-ds ul { margin: 6px 0; padding-left: 20px; font-size: 15px; }
+.ct-ds li { margin-bottom: 6px; }
+.bang-lt { overflow-x: auto; margin: 10px 0; }
+.bang-lt th, .bang-lt td { text-align: left; vertical-align: top; padding: 5px 12px 5px 0; }
+.hoi { border-left: 3px solid var(--c1); padding-left: 12px; margin: 14px 0; }
+.hoi b { font-size: 15px; }
+.hoi li b { font-weight: 600; }
+.tiep { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 12px 0 20px; font-size: 14px; }
+.lk { border: 0; background: none; padding: 0; min-height: 0; font: inherit; text-decoration: underline; }
 #cc-mt { right: 16px; width: 340px; overflow-y: auto; }
 #mt-bt { width: 100%; flex: none; font: 20px/1.4 Consolas, monospace; text-align: right; background: var(--page); }
 #mt-kq { flex: none; min-height: 44px; padding: 4px 2px; text-align: right; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -62,10 +72,10 @@ html { scroll-padding-top: 64px; }
 .mt-goc { display: flex; gap: 4px 14px; align-items: center; margin: 10px 0 4px; font-size: 14px; color: var(--ink2); }
 .mt-goc label { display: flex; gap: 6px; align-items: center; min-height: 32px; cursor: pointer; }
 .pop ul { margin: 4px 0 0; padding-left: 20px; }
-@media (max-width: 1000px) { #cc-ct { width: min(620px, 100vw - 32px); } }
+@media (max-width: 1000px) { #cc-lt, #cc-ct { width: min(620px, 100vw - 32px); } }
 @media (max-width: 640px) {
-  #cc-ct, #cc-mt { left: 0; right: 0; bottom: 0; width: 100%; max-width: none; border-width: 1px 0 0; border-radius: 10px 10px 0 0; }
-  #cc-ct { height: 80dvh; }
+  #cc-lt, #cc-ct, #cc-mt { left: 0; right: 0; bottom: 0; width: 100%; max-width: none; border-width: 1px 0 0; border-radius: 10px 10px 0 0; }
+  #cc-lt, #cc-ct { height: 80dvh; }
 }
 
 /* Điều khiển */
