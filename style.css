@@ -76,10 +76,16 @@ html { scroll-padding-top: 64px; }
 #cc-mt #mt-kq.loi { color: inherit; text-align: left; font-size: 13px; line-height: 1.3; }
 #mt-kq.loi b { display: block; font-size: 15px; }
 #mt-phu { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr; gap: 2px; padding: 4px; background: inherit; border-radius: 3px; overflow: auto; }
+#cc-mt [data-phu=doi] #mt-phu { grid-template-columns: 1fr 1fr; }
 #cc-mt [data-phu=nho] #mt-phu { grid-template-columns: repeat(3, 1fr); }
 #mt-phu button { min-height: 0; padding: 2px 6px; font-size: 13px; text-align: left; color: inherit; background: none; border: 0; border-radius: 3px; overflow-wrap: anywhere; }
 #mt-phu [aria-pressed=true] { color: #cfd9cb; background: #10150f; }
 #cc-mt .an { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#mt-kq small { font-size: 12px; }
+#mt-kq > small { display: flex; justify-content: space-between; gap: 8px; }
+#mt-kq .nghiem { display: flex; justify-content: space-between; align-items: center; }
+#mt-bt .hoi-bien { margin-right: 8px; }
+#mt-bt .dv { font-weight: 600; margin: 0 2px; }
 /* Biểu thức viết như trên giấy */
 #cc-mt .hang { display: inline-flex; align-items: center; min-height: 1.2em; }
 #cc-mt .hang > [data-p] { display: inline-flex; align-items: center; white-space: pre; }
@@ -106,23 +112,26 @@ html { scroll-padding-top: 64px; }
 #cc-mt .chu { display: flex; justify-content: space-between; height: 15px; padding: 0 3px; font-size: 11px; line-height: 15px; white-space: nowrap; }
 #cc-mt .chu span { color: #f0c33c; }
 #cc-mt .chu span + span { color: #ff8078; }
-#cc-mt .nap { display: flex; align-items: center; justify-content: center; height: 26px; font-size: 14px; white-space: nowrap; background: #33363d; border-radius: 6px; box-shadow: 0 2px 0 #0b0c0e; }
+#cc-mt .nap { display: flex; align-items: center; justify-content: center; height: 25px; font-size: 14px; white-space: nowrap; background: #33363d; border-radius: 6px; box-shadow: 0 2px 0 #0b0c0e; }
 #cc-mt .nap .ps { font-size: 7px; line-height: 1.3; }
 #cc-mt .nap u, #cc-mt .chu u { display: inline-block; width: .55em; height: .75em; border: 1px solid; margin-left: 1px; }
 #cc-mt button:active > .nap { transform: translateY(2px); box-shadow: none; }
 #cc-mt .mt-may button:focus-visible { outline: 2px solid #8db8ee; outline-offset: 1px; }
-#cc-mt .mt-tren { display: grid; grid-template: "s a p m o" / 1fr 1fr 84px 1fr 1fr; gap: 6px; align-items: center; margin-top: 6px; }
+#cc-mt .mt-tren { display: grid; grid-template: "s a p m o" "c c p x x" / 1fr 1fr 84px 1fr 1fr; gap: 2px 6px; align-items: center; margin-top: 6px; }
 #cc-mt .mt-tren .nap { font-size: 10px; height: 24px; }
 #cc-mt .mt-tren [data-che=S] .nap { color: #1c1e22; background: #f0c33c; }
 #cc-mt .mt-tren [data-che=A] .nap { color: #1c1e22; background: #ff8078; }
 #cc-mt .mt-tren [aria-pressed=true] .nap { outline: 2px solid #fff; }
-#cc-mt .mt-pad { grid-area: p; display: grid; grid-template: ". l ." "t . p" ". x ." / 1fr 1fr 1fr; height: 56px; background: #33363d; border-radius: 30px; }
-#cc-mt .mt-pad button { font-size: 11px; line-height: 18px; }
+#cc-mt .mt-pad { grid-area: p; display: grid; grid-template: ". l ." "t . p" ". x ." / 1fr 1fr 1fr; height: 72px; background: #33363d; border-radius: 36px; }
+#cc-mt .mt-tren > :nth-last-child(3) { grid-area: c; }
+#cc-mt .mt-tren > :nth-last-child(2) { grid-area: x; }
+#cc-mt .mt-tren > :nth-last-child(2) .nap { font-size: 17px; }
+#cc-mt .mt-pad button { font-size: 11px; line-height: 24px; }
 #cc-mt .mt-pad button:nth-child(1) { grid-area: l; } #cc-mt .mt-pad button:nth-child(2) { grid-area: t; } #cc-mt .mt-pad button:nth-child(3) { grid-area: p; } #cc-mt .mt-pad button:nth-child(4) { grid-area: x; }
 #cc-mt .mt-pad button:active { color: #f0c33c; }
 #cc-mt .mt-ham { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px 6px; }
 #cc-mt .mt-so { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px 7px; margin-top: 4px; }
-#cc-mt .mt-so .nap { height: 32px; font-size: 18px; font-weight: 600; color: #15171a; background: #e6e8ea; box-shadow: 0 2px 0 #8d9197; }
+#cc-mt .mt-so .nap { height: 30px; font-size: 18px; font-weight: 600; color: #15171a; background: #e6e8ea; box-shadow: 0 2px 0 #8d9197; }
 #cc-mt .mt-so .nap:has(sup) { font-size: 14px; }
 .pop ul { margin: 4px 0 0; padding-left: 20px; }
 @media (max-width: 1000px) { #cc-lt, #cc-ct { width: min(620px, 100vw - 32px); } }
