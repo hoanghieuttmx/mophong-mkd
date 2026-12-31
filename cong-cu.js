@@ -130,10 +130,12 @@ function tex(s, khoi) {
   return `<math${khoi ? ' displaystyle="true"' : ''}><mrow>${day()}</mrow></math>`;
 }
 
-/* ---------- Máy tính ----------
+/* ---------- Bộ tính ----------
    Tự đọc biểu thức, không dùng eval. Lỗi do gõ chưa xong có cờ dang = true để lúc đang gõ không báo đỏ. */
 const loi = (s, dang) => Object.assign(new Error(s), { dang });
-const HAM = /arctan|arcsin|arccos|atan|asin|acos|tan⁻¹|sin⁻¹|cos⁻¹|sqrt|log|lg|ln|sin|cos|tan|abs|exp|√/iy;
+// Lỗi do giá trị (chia cho 0, log số âm) chứ không phải do viết sai
+const loiToan = s => Object.assign(new Error(s), { toan: true });
+const HAM = /canbac|arctan|arcsin|arccos|atan|asin|acos|tan⁻¹|sin⁻¹|cos⁻¹|sqrt|log|lg|ln|sin|cos|tan|abs|exp|√/iy;
 const NGUOC = { tan: 'arctan', sin: 'arcsin', cos: 'arccos' };
 
 function tachTu(s) {
@@ -145,6 +147,8 @@ function tachTu(s) {
     if (khop(/\s+/y)) continue;
     // 10 000 viết cách hàng nghìn vẫn là một số; phẩy và chấm đều là dấu thập phân
     if (khop(/(?:\d{1,3}(?:\s\d{3})+(?!\d)|\d+)(?:[.,]\d+)?(?:e[+-]?\d+)?|[.,]\d+(?:e[+-]?\d+)?/iy)) ds.push({ so: +m[0].replace(/\s/g, '').replace(',', '.') });
+    else if (khop(/\{([A-FMxy])\}/y)) ds.push({ hang: m[1] });   // biến nhớ
+    else if (khop(/n([CP])r/y)) ds.push({ dau: m[1] });
     // log2(8), log_2 8, log2 8 là cơ số 2; còn log2 đứng một mình là log của 2
     else if (khop(/log(?:_(\d+)|(\d+)(?=\s*\()|(2|10)(?=\s+[\d.,πa-z√]))/iy)) ds.push({ ham: 'log', coSo: +(m[1] || m[2] || m[3]) });
     else if (khop(HAM)) {
@@ -152,13 +156,13 @@ function tachTu(s) {
       ds.push({ ham: h === 'lg' ? 'log' : h === '√' ? 'sqrt' : h.endsWith('⁻¹') ? NGUOC[h.slice(0, 3)] : /^a(tan|sin|cos)$/.test(h) ? 'arc' + h.slice(1) : h });
     }
     else if (khop(/ans|pi|π|e/iy)) ds.push({ hang: m[0].toLowerCase().replace('pi', 'π') });
-    else if (khop(/[-+*/^()!;,]/y)) ds.push({ dau: m[0] === ',' ? ';' : m[0] });
+    else if (khop(/[-+*/^()!;,%↑]/y)) ds.push({ dau: m[0] === ',' ? ';' : m[0] });
     else throw loi(`Không hiểu “${s.slice(i).match(/^[\p{L}\d]+|^./u)[0]}”`);
   }
   return ds;
 }
 
-function tinh(bieuThuc, ans, theoDo) {
+function tinh(bieuThuc, ans, theoDo, bien = {}) {
   const tk = tachTu(bieuThuc);
   let i = 0;
   const la = d => tk[i]?.dau === d;
@@ -166,17 +170,30 @@ function tinh(bieuThuc, ans, theoDo) {
   const goc = theoDo ? Math.PI / 180 : 1;
   const lamTron0 = v => Math.abs(v) < 1e-14 ? 0 : v;
   const log = (x, coSo) => {
-    if (x <= 0) throw loi('Chỉ lấy được logarit của số dương');
+    if (x <= 0) throw loiToan('Chỉ lấy được logarit của số dương');
     if (coSo === undefined || coSo === 10) return Math.log10(x);
-    if (coSo <= 0 || coSo === 1) throw loi('Cơ số logarit phải dương và khác 1');
+    if (coSo <= 0 || coSo === 1) throw loiToan('Cơ số logarit phải dương và khác 1');
     return coSo === 2 ? Math.log2(x) : Math.log(x) / Math.log(coSo);
   };
-  const cung = (f, ten) => x => { if (Math.abs(x) > 1) throw loi(`${ten} chỉ nhận số từ −1 đến 1`); return f(x) / goc; };
+  const cung = (f, ten) => x => { if (Math.abs(x) > 1) throw loiToan(`${ten} chỉ nhận số từ −1 đến 1`); return f(x) / goc; };
+  const mu = (v, m) => {
+    if (!v && m < 0) throw loiToan('Không chia được cho 0');
+    const r = v ** m;
+    if (isNaN(r)) throw loiToan('Số âm không có luỹ thừa lẻ như vậy');
+    return r;
+  };
+  const canBac = (n, x) => {
+    if (!n) throw loiToan('Không có căn bậc 0');
+    const am = x < 0 && Math.abs(n % 2) === 1;
+    if (x < 0 && !am) throw loiToan('Không lấy được căn của số âm');
+    return am ? -canBac(n, -x) : n === 3 ? Math.cbrt(x) : mu(x, 1 / n);
+  };
   const F = {
+    canbac: canBac,
     log, ln: x => log(x, Math.E), exp: Math.exp, abs: Math.abs,
-    sqrt: x => { if (x < 0) throw loi('Không lấy được căn của số âm'); return Math.sqrt(x); },
+    sqrt: x => { if (x < 0) throw loiToan('Không lấy được căn của số âm'); return Math.sqrt(x); },
     sin: x => lamTron0(Math.sin(x * goc)), cos: x => lamTron0(Math.cos(x * goc)),
-    tan: x => { const c = F.cos(x); if (!c) throw loi('tan không xác định tại góc này'); return F.sin(x) / c; },
+    tan: x => { const c = F.cos(x); if (!c) throw loiToan('tan không xác định tại góc này'); return F.sin(x) / c; },
     arctan: x => Math.atan(x) / goc, arcsin: cung(Math.asin, 'arcsin'), arccos: cung(Math.acos, 'arccos')
   };
   const dongNgoac = () => { if (i < tk.length && !an(')')) throw loi('Thiếu dấu )'); };   // thiếu ngoặc đóng ở cuối thì tự đóng
@@ -189,7 +206,7 @@ function tinh(bieuThuc, ans, theoDo) {
     let hamTran = tranKe(), v = motNgoi(), sauChia = false;
     for (;;) {
       if (an('*')) { hamTran = tranKe(); v *= motNgoi(); sauChia = false; }
-      else if (an('/')) { hamTran = tranKe(); const m = motNgoi(); if (!m) throw loi('Không chia được cho 0'); v /= m; sauChia = true; }
+      else if (an('/')) { hamTran = tranKe(); const m = motNgoi(); if (!m) throw loiToan('Không chia được cho 0'); v /= m; sauChia = true; }
       else if (tk[i] && (!tk[i].dau || la('('))) {   // nhân ngầm: 2π, 10log(5), 3(4)
         if (tk[i].so !== undefined && tk[i - 1].so !== undefined) throw loi('Thiếu phép tính giữa hai số');
         if (sauChia) throw loi('Chưa rõ mẫu số gồm những gì. Hãy thêm ngoặc, ví dụ 1/(2π)');
@@ -199,43 +216,54 @@ function tinh(bieuThuc, ans, theoDo) {
     }
   }
   const tranKe = () => !!tk[i]?.ham && tk[i + 1]?.dau !== '(';   // hàm viết không ngoặc, như log 2
-  function motNgoi() { return an('-') ? -motNgoi() : an('+') ? motNgoi() : luyThua(); }
+  function motNgoi() { return an('-') ? -motNgoi() : an('+') ? motNgoi() : toHop(); }
+  function toHop() {   // n nCr r, n nPr r
+    let n = luyThua();
+    while (la('C') || la('P')) {
+      const laC = tk[i++].dau === 'C';
+      let r = luyThua(), v = 1;
+      if (![n, r].every(Number.isInteger) || r < 0 || r > n) throw loiToan('nCr và nPr cần số nguyên, 0 ≤ r ≤ n');
+      if (laC) r = Math.min(r, n - r);
+      for (let k = 1; k <= r && v < Infinity; k++) v = laC ? v * (n - r + k) / k : v * (n - k + 1);
+      n = v < 2 ** 53 ? Math.round(v) : v;
+    }
+    return n;
+  }
   function luyThua() {
     const v = giaiThua();
     if (!an('^')) return v;
-    const m = motNgoi();
-    if (!v && m < 0) throw loi('Không chia được cho 0');
-    const r = v ** m;
-    if (isNaN(r)) throw loi('Số âm không có luỹ thừa lẻ như vậy');
-    return r;
+    return mu(v, motNgoi());
   }
   function giaiThua() {
     let v = goc1();
-    while (an('!')) {
-      if (v < 0 || !Number.isInteger(v)) throw loi('Giai thừa chỉ nhận số nguyên không âm');
+    for (;;) {
+      if (an('%')) { v /= 100; continue; }
+      if (an('↑')) { an('('); v = mu(v, tong()); dongNgoac(); continue; }   // số mũ viết trên cao, tính ngay cho số đứng trước
+      if (!an('!')) return v;
+      if (v < 0 || !Number.isInteger(v)) throw loiToan('Giai thừa chỉ nhận số nguyên không âm');
       let r = 1;
       for (let k = 2; k <= v && r < Infinity; k++) r *= k;
       v = r;
     }
-    return v;
   }
   function goc1() {
     const t = tk[i++];
     if (!t) throw loi('Biểu thức chưa đủ', true);
     if (t.so !== undefined) return t.so;
-    if (t.hang) return { π: Math.PI, e: Math.E, ans }[t.hang];
+    if (t.hang) return { π: Math.PI, e: Math.E, ans }[t.hang] ?? bien[t.hang] ?? 0;
     if (t.dau === '(') { const v = tong(); dongNgoac(); return v; }
     if (!t.ham) { i--; throw loi(i ? `Thừa hoặc đặt sai dấu “${t.dau}”` : `Biểu thức không bắt đầu bằng “${t.dau}” được`, true); }
     if (!an('(')) return F[t.ham](motNgoi(), t.coSo);
     const x = tong();
     let coSo = t.coSo;
     if (t.ham === 'log' && coSo === undefined && an(';')) coSo = tong();
+    if (t.ham === 'canbac' && an(';')) coSo = tong();
     dongNgoac();
     return F[t.ham](x, coSo);
   }
   const v = tong();
   if (i < tk.length) throw loi(la(';') ? 'Dấu ; chỉ dùng trong log(x; cơ số)' : la(')') ? 'Thừa dấu )' : 'Biểu thức sai');
-  if (!isFinite(v)) throw loi('Kết quả quá lớn');
+  if (!isFinite(v)) throw loiToan('Kết quả quá lớn');
   return v;
 }
 
@@ -252,17 +280,52 @@ function hienSo(v) {
 }
 
 /* ---------- Giao diện ---------- */
-// [nhãn, chữ chèn vào, tên đọc]. Dấu | trong chữ chèn là chỗ đặt con trỏ.
+// [khối, nhãn, nhãn vàng (SHIFT), tên đọc, việc, việc khi SHIFT, chữ đỏ (ALPHA)].
+// Việc bắt đầu bằng ":" là lệnh hoặc khuôn (xem LENH, KHUON), còn lại là chữ chèn vào biểu thức.
+const O = '<u></u>';
 const PHIM = [
-  ['log', 'log(', 'log cơ số 10'], ['ln', 'ln(', 'log tự nhiên'], ['log<sub>2</sub>', 'log₂(', 'log cơ số 2'], ['log<sub>a</sub>', 'log(|; )', 'log cơ số bất kỳ'], ['√', '√(', 'căn bậc hai'],
-  ['x<sup>2</sup>', '^2', 'bình phương'], ['x<sup>y</sup>', '^', 'luỹ thừa'], ['10<sup>x</sup>', '10^(', '10 mũ x'], ['x!', '!', 'giai thừa'], ['π', 'π', 'pi'],
-  ['sin', 'sin('], ['cos', 'cos('], ['tan', 'tan('], ['tan<sup>−1</sup>', 'arctan(', 'arctan'], ['e', 'e', 'số e'],
-  ['(', '(', 'mở ngoặc'], [')', ')', 'đóng ngoặc'], [';', '; ', 'chấm phẩy'], ['Ans', 'Ans', 'kết quả trước'], ['×10<sup>n</sup>', 'E', 'nhân 10 mũ n'],
-  ['7', '7'], ['8', '8'], ['9', '9'], ['⌫', '', 'xoá một ký tự'], ['AC', '', 'xoá hết'],
-  ['4', '4'], ['5', '5'], ['6', '6'], ['×', '×', 'nhân'], ['÷', '÷', 'chia'],
-  ['1', '1'], ['2', '2'], ['3', '3'], ['+', '+', 'cộng'], ['−', '−', 'trừ'],
-  ['0', '0'], [',', ',', 'dấu phẩy thập phân'], ['=', '', 'bằng']
+  ['tren', 'SHIFT', '', 'SHIFT, chọn chức năng vàng', ':shift'], ['tren', 'ALPHA', '', 'ALPHA, chọn chữ đỏ', ':alpha'],
+  ['pad', '▲', '', 'lên', ':len'], ['pad', '◀', '', 'sang trái', ':trai'], ['pad', '▶', '', 'sang phải', ':phai'], ['pad', '▼', '', 'xuống', ':xuong'],
+  ['tren', 'MENU', 'SETUP', 'cài đặt', ':menu', ':menu'], ['tren', 'ON', '', 'bật lại từ đầu', ':on'],
+  ['ham', `<span class="ps"><span>${O}</span><span>${O}</span></span>`, '', 'phân số', ':ps'], ['ham', `√${O}`, `<sup>3</sup>√${O}`, 'căn bậc hai', ':can', ':can3'], ['ham', 'x<sup>2</sup>', 'x<sup>3</sup>', 'bình phương', '²', '³'],
+  ['ham', `x<sup>${O}</sup>`, `<sup>${O}</sup>√${O}`, 'luỹ thừa', ':mu', ':canN'], ['ham', `log<sub>${O}</sub>${O}`, `10<sup>${O}</sup>`, 'log cơ số bất kỳ', ':logc', ':muoi'], ['ham', 'ln', `e<sup>${O}</sup>`, 'log tự nhiên', 'ln(', ':emu'],
+  ['ham', '(−)', 'log', 'dấu âm', '⁻', 'log(', 'A'], ['ham', 'log', '', 'log cơ số 10', 'log(', '', 'B'], ['ham', 'x<sup>−1</sup>', 'x!', 'nghịch đảo', '⁻¹', '!', 'C'],
+  ['ham', 'sin', 'sin<sup>−1</sup>', 'sin', 'sin(', 'arcsin(', 'D'], ['ham', 'cos', 'cos<sup>−1</sup>', 'cos', 'cos(', 'arccos(', 'E'], ['ham', 'tan', 'tan<sup>−1</sup>', 'tan', 'tan(', 'arctan(', 'F'],
+  ['ham', 'STO', 'RECALL', 'lưu vào biến nhớ', ':sto', ':nho'], ['ham', 'ENG', '←', 'dạng kỹ thuật, số mũ bội của 3', ':eng', ':engTrai'], ['ham', '(', 'Abs', 'mở ngoặc', '(', ':abs'],
+  ['ham', ')', '', 'đóng ngoặc', ')', '', 'x'], ['ham', 'S⇔D', '', 'đổi phân số và số thập phân', ':sd', '', 'y'], ['ham', 'M+', 'M−', 'cộng vào bộ nhớ M', ':cong', ':tru', 'M'],
+  ['so', '7', '', '', '7'], ['so', '8', '', '', '8'], ['so', '9', '', '', '9'], ['so', 'DEL', '', 'xoá một ký tự', ':del'], ['so', 'AC', 'OFF', 'xoá hết', ':ac', ':off'],
+  ['so', '4', '', '', '4'], ['so', '5', '', '', '5'], ['so', '6', '', '', '6'], ['so', '×', 'nPr', 'nhân', '×', 'nPr'], ['so', '÷', 'nCr', 'chia', '÷', 'nCr'],
+  ['so', '1', '', '', '1'], ['so', '2', '', '', '2'], ['so', '3', '', '', '3'], ['so', '+', '', 'cộng', '+'], ['so', '−', '', 'trừ', '−'],
+  ['so', '0', '', '', '0'], ['so', ',', '', 'dấu phẩy thập phân', ','], ['so', '×10<sup>x</sup>', 'π', 'nhân 10 mũ', '⏨', 'π', 'e'], ['so', 'Ans', '%', 'kết quả trước', 'Ans', '%'], ['so', '=', '≈', 'bằng', ':bang', ':xapXi']
 ];
+const TEN_VANG = { ':can3': 'căn bậc ba', '³': 'lập phương', ':canN': 'căn bậc n', ':muoi': '10 mũ', ':emu': 'e mũ', 'log(': 'log cơ số 10', '!': 'giai thừa', 'arcsin(': 'arcsin', 'arccos(': 'arccos', 'arctan(': 'arctan', ':nho': 'xem các biến nhớ', ':engTrai': 'ENG chiều ngược', ':abs': 'giá trị tuyệt đối', ':tru': 'trừ khỏi bộ nhớ M', ':off': 'tắt', nPr: 'chỉnh hợp', nCr: 'tổ hợp', π: 'pi', '%': 'phần trăm', ':xapXi': 'ra số thập phân', ':menu': 'cài đặt' };
+const cacPhim = khoi => PHIM.map(([k, nhan, vang, ten, viec, viecV, chu], i) => {
+  if (k !== khoi) return '';
+  const moTa = [ten || nhan, viecV && `SHIFT: ${TEN_VANG[viecV]}`, chu && `ALPHA: ${chu}`].filter(Boolean).join('. ');
+  const cheDo = { ':shift': 'S', ':alpha': 'A' }[viec];
+  return `<button type="button" data-phim="${i}" aria-label="${moTa}" title="${moTa}"${cheDo ? ` data-che="${cheDo}" aria-pressed="false"` : ''}>${k === 'pad' ? nhan : `<span class="chu"><span>${vang}</span><span>${chu || ''}</span></span><span class="nap"><span>${nhan}</span></span>`}</button>`;
+}).join('');
+const MAY_TINH = () => `
+    <div class="mt-may">
+      <div class="mt-lcd">
+        <div class="mt-bao" aria-hidden="true">${['S', 'A', 'STO', 'M', 'D', 'R'].map(k => `<span data-den-bao="${k}" hidden>${k}</span>`).join('')}</div>
+        <div id="mt-bt" tabindex="0" role="textbox" aria-readonly="true" aria-label="Biểu thức, gõ được bằng bàn phím"></div>
+        <div id="mt-kq" aria-hidden="true"></div>
+        <div id="mt-phu" hidden></div>
+        <div id="mt-doc" class="an" role="status"></div>
+      </div>
+      <div class="mt-tren">${cacPhim('tren')}<div class="mt-pad">${cacPhim('pad')}</div></div>
+      <div class="mt-ham">${cacPhim('ham')}</div>
+      <div class="mt-so">${cacPhim('so')}</div>
+    </div>
+    <details><summary>Cách bấm</summary><ul class="sub">
+      <li>Chữ vàng: bấm SHIFT trước. Chữ đỏ: bấm ALPHA trước.</li>
+      <li>Ra khỏi phân số, căn hay số mũ: bấm ▶. Trong phân số, ▲▼ đổi giữa tử và mẫu.</li>
+      <li>Kết quả là phân số: bấm S⇔D để đổi sang số thập phân. Muốn luôn ra số thập phân: MENU rồi 4.</li>
+      <li>ENG đổi sang số mũ bội của 3: 2 400 000 000 thành 2,4 × 10<sup>9</sup>.</li>
+      <li>STO rồi phím có chữ đỏ để lưu kết quả vào A, B, C… Lấy ra bằng ALPHA rồi phím đó.</li>
+      <li>▲ sau khi tính: xem lại các phép trước. ◀ để sửa biểu thức vừa tính.</li>
+      <li>Gõ bàn phím được: log(8; 2), 2,4E9, ^ là số mũ, Enter là bằng, Delete là AC, Esc để đóng.</li></ul></details>`;
 const hop = (id, ten, ruot) => `<dialog class="pop" id="${id}" aria-labelledby="${id}-ten"><div class="pop-dau"><h2 id="${id}-ten">${ten}</h2><button type="button" data-dong aria-label="Đóng">✕</button></div>${ruot}</dialog>`;
 const giai = s => s.replace(/\$([^$]+)\$/g, (_, t) => tex(t));
 
@@ -300,12 +363,7 @@ function lyThuyet(ch) {
 document.body.insertAdjacentHTML('beforeend',
   hopChuong('cc-lt', 'Lý thuyết', 'trạm ẩn, chuyển giao', lyThuyet)
   + hopChuong('cc-ct', 'Tổng hợp công thức', 'Shannon, suy hao', cacCongThuc)
-  + hop('cc-mt', 'Máy tính', `
-    <input type="text" id="mt-bt" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Biểu thức" placeholder="Ví dụ: 10log(4)">
-    <div id="mt-kq" role="status"></div>
-    <div class="mt-phim">${PHIM.map(([n, , ten], i) => `<button type="button" data-phim="${i}" ${ten ? `aria-label="${ten}" title="${ten}"` : ''}${n === '=' ? ' class="bang"' : ''}>${n}</button>`).join('')}</div>
-    <div class="mt-goc"><span>Góc tính theo</span><label><input type="radio" name="mt-goc" value="do" checked> độ</label><label><input type="radio" name="mt-goc" value="rad"> radian</label></div>
-    <details><summary>Cách gõ</summary><ul class="sub"><li>log là cơ số 10, ln là cơ số e.</li><li>Cơ số khác: log(8; 2) = 3. Ngăn bằng dấu chấm phẩy.</li><li>Dấu phẩy và dấu chấm đều là dấu thập phân.</li><li>2,4E9 nghĩa là 2,4 × 10<sup>9</sup>.</li><li>Nhấn Enter để tính, Esc để đóng.</li></ul></details>`));
+  + hop('cc-mt', 'Máy tính <small>bố cục fx-580VN X</small>', MAY_TINH()));
 
 const lt = $('cc-lt'), ct = $('cc-ct'), mt = $('cc-mt');
 const nut = d => document.querySelector(`[data-mo="${d.id}"]`);
@@ -355,57 +413,271 @@ document.addEventListener('click', e => {
 const trang = PAGES.find(p => p.f === location.pathname.split('/').pop());
 if (trang) for (const den of Object.values(denChuong)) den(parseInt(trang.ch.slice(7)));
 
-/* Máy tính */
-const bt = $('mt-bt'), kq = $('mt-kq');
-let ans = 0, vuaTinh = false;
-const theoDo = () => mt.querySelector('[name=mt-goc]:checked').value === 'do';
-function hien(chot) {
-  kq.className = '';
-  if (!bt.value.trim()) { kq.textContent = ''; return; }
-  try {
-    const v = tinh(bt.value, ans, theoDo());
-    kq.innerHTML = '= ' + hienSo(v);
-    if (chot) { ans = v; vuaTinh = true; bt.select(); }
-    else kq.className = 'tam';
-  } catch (e) {
-    kq.textContent = chot || !e.dang ? e.message : '…';
-    kq.className = chot ? 'loi' : 'tam';
-    if (!chot && !e.dang) kq.classList.add('nho');
+/* ---------- Máy tính ----------
+   Bố cục và cách bấm theo Casio fx-580VN X, chỉ giữ các phím dùng trong môn.
+   Biểu thức là một "hàng": mảng các mục. Mục là chuỗi (một chữ số, "log(", "{A}") hoặc khuôn { k, o } có các ô con,
+   mỗi ô lại là một hàng. Khi tính thì đổi cả cây thành chữ rồi đưa cho tinh(). */
+const bt = $('mt-bt'), kq = $('mt-kq'), manPhu = $('mt-phu'), docKq = $('mt-doc');
+const dat = { rad: false, tp: false }, bien = {}, lich = [];
+try { Object.assign(dat, JSON.parse(localStorage.getItem('mkd-mt'))); } catch { /* không đọc được thì dùng mặc định */ }
+let goc = [], tro = { h: goc, i: 0 }, xong = null, sai = null, ans = 0, che = '', phu = '', xemLich = 0;
+
+const laySo = m => /^[\d,.]$/.test(m);
+const laHau = m => m?.k === 'mu' || ['²', '³', '⁻¹', '!', '%'].includes(m);   // đứng sau và gắn vào số trước nó
+const VIET = { '⁻': '-', '²': '↑(2)', '³': '↑(3)', '⁻¹': '↑(-1)' };
+function thanhChu(h) {
+  if (!h.length) throw loi('Còn ô chưa điền');
+  const s = h.map(m => {
+    if (typeof m === 'string') return VIET[m] ?? m;
+    const [a, b] = m.o.map(thanhChu);
+    return { ps: `((${a})/(${b}))`, can: `√(${a})`, canN: `canbac(${a}; ${b})`, mu: `↑(${a})`, logc: `log(${b}; ${a})`, abs: `abs(${a})` }[m.k];
+  }).join('');
+  if (/(^|[^\d,.])⏨|⏨(?![-−+]?\d)|⏨[-−+]?\d+⏨/.test(s)) throw loi('Phím ×10ˣ phải nằm giữa hai số, ví dụ 2,4×10ˣ9');
+  return s.replace(/⏨/g, 'E');
+}
+
+/* Vẽ */
+const NHAN = { '⏨': '<small>×10</small>', '⁻': '-', '⁻¹': '<sup>−1</sup>', '²': '<sup>2</sup>', '³': '<sup>3</sup>', 'nPr': '<b>P</b>', 'nCr': '<b>C</b>', 'arcsin(': 'sin<sup>−1</sup>(', 'arccos(': 'cos<sup>−1</sup>(', 'arctan(': 'tan<sup>−1</sup>(' };
+const veChu = m => NHAN[m] ?? (/^\{.\}$/.test(m) ? `<i>${m[1]}</i>` : m.replace(/[&<]/g, c => ({ '&': '&amp;', '<': '&lt;' })[c]));
+const CAN = '<svg viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12 L3 10 L6 19 L10 .8" vector-effect="non-scaling-stroke"/></svg>';
+const khung = (k, o) => ({
+  ps: () => `<span class="ps"><span>${o[0]}</span><span>${o[1]}</span></span>`, can: () => `<span class="can">${CAN}<span>${o[0]}</span></span>`,
+  canN: () => `<span class="nho-tren">${o[0]}</span><span class="can">${CAN}<span>${o[1]}</span></span>`, mu: () => `<span class="mu">${o[0]}</span>`,
+  logc: () => `log<span class="nho-duoi">${o[0]}</span>(${o[1]})`, abs: () => `<span class="tri">${o[0]}</span>`
+})[k]();
+let cho = [];   // mọi chỗ đặt được con trỏ, theo thứ tự từ trái sang phải
+function veHang(h) {
+  const con = i => { cho.push({ h, i }); return !xong && !sai && tro.h === h && tro.i === i ? '<span class="tro"></span>' : ''; };
+  let s = con(0);
+  h.forEach((m, i) => {
+    const p = cho.length - 1;
+    s += typeof m === 'string' ? `<span data-p="${p}">${veChu(m)}</span>` : `<span data-p="${p}"${m.k === 'mu' && typeof h[i - 1] === 'object' ? ' class="cao"' : ''}>${khung(m.k, m.o.map(veHang))}</span>`;
+    s += con(i + 1);
+  });
+  return `<span class="hang">${h.length ? s : `<span class="rong" data-p="${cho.length - 1}"></span>${s}`}</span>`;
+}
+
+// Phân số tối giản bằng v (mẫu tới 9999), không có thì trả về undefined
+function phanSo(v) {
+  let x = Math.abs(v), [p0, q0, p1, q1] = [0, 1, 1, 0];
+  if (Number.isInteger(v) || x > 1e6 || x < 1e-6) return;
+  for (let y = x; ;) {
+    const a = Math.floor(y);
+    [p0, q0, p1, q1] = [p1, q1, a * p1 + p0, a * q1 + q0];
+    if (q1 > 9999) return;
+    if (Math.abs(p1 / q1 - x) <= 1e-13 * x) return q1 > 1 ? [p1, q1] : undefined;
+    y = 1 / (y - a);
   }
 }
-function chen(chu) {
-  // Vừa bấm = xong: bấm phép tính thì tính tiếp từ kết quả, bấm phím khác thì sang phép mới
-  if (vuaTinh) { bt.value = /^[+−×÷^!]/.test(chu) ? 'Ans' : ''; bt.setSelectionRange(bt.value.length, bt.value.length); }
-  const [dau, sau = ''] = chu.split('|'), tu = bt.selectionStart;
-  // log(8|; ) đã có sẵn dấu ; thì bấm ; chỉ nhảy qua nó
-  if (chu === '; ' && bt.value.startsWith('; ', tu)) return bt.setSelectionRange(tu + 2, tu + 2);
-  const nhan = chu === '10^(' && /\d$/.test(bt.value.slice(0, tu)) ? '×' : '';   // 2 rồi 10^x là 2×10^x, không phải 210^x
-  bt.setRangeText(nhan + dau + sau, tu, bt.selectionEnd, 'end');
-  bt.setSelectionRange(tu + nhan.length + dau.length, tu + nhan.length + dau.length);
+function veSo(v) {
+  const am = v < 0 ? '−' : '', ps = xong.kieu === 'ps' && phanSo(v);
+  if (ps) return [`${am}${khung('ps', ps)}`, `${am}${ps[0]}/${ps[1]}`];
+  let s = hienSo(v);
+  if (xong.kieu === 'eng') s = `${hienSo(+(v / 10 ** xong.e).toPrecision(10))} × 10<sup>${String(xong.e).replace('-', '−')}</sup>`;
+  return [s, s.replace('<sup>', '^').replace('</sup>', '')];
+}
+function ve() {
+  cho = [];
+  bt.innerHTML = veHang(goc);
+  mt.querySelector('.mt-lcd').dataset.phu = phu;
+  let doc = '';
+  kq.className = sai ? 'loi' : '';
+  if (sai) { kq.innerHTML = `<b>${sai.toan ? 'Math' : 'Syntax'} ERROR</b>${sai.message}`; doc = sai.message; }
+  else if (xong) { const [html, chu] = veSo(xong.v); kq.innerHTML = html; doc = '= ' + chu; }
+  else kq.textContent = '';
+  if (docKq.textContent !== doc) docKq.textContent = doc;
+  try { bt.dataset.bt = goc.length ? thanhChu(goc) : ''; } catch { bt.dataset.bt = '?'; }
+  bt.setAttribute('aria-valuetext', bt.dataset.bt);
+  for (const [k, bat] of Object.entries({ S: che === 'S', A: che === 'A', STO: che === 'STO', M: !!bien.M, D: !dat.rad, R: dat.rad })) mt.querySelector(`[data-den-bao="${k}"]`).hidden = !bat;
+  mt.querySelectorAll('[data-che]').forEach(b => b.setAttribute('aria-pressed', che === b.dataset.che));
+  manPhu.hidden = !phu;
+  if (phu === 'dat') manPhu.innerHTML = [['1', 'Góc: độ (D)', !dat.rad], ['2', 'Góc: radian (R)', dat.rad], ['3', 'Kết quả: phân số', !dat.tp], ['4', 'Kết quả: số thập phân', dat.tp]].map(([n, t, c]) => `<button type="button" data-chon="${n}" aria-pressed="${c}">${n}: ${t}</button>`).join('');
+  if (phu === 'nho') manPhu.innerHTML = [...'ABCDEFMxy'].map(b => `<button type="button" data-chon="{${b}}">${b} = ${hienSo(+(bien[b] || 0).toPrecision(6))}</button>`).join('');
+  // Kéo khung theo con trỏ khi biểu thức dài hoặc cao hơn màn hình
+  const t = bt.querySelector('.tro'), k = bt.getBoundingClientRect(), r = t?.getBoundingClientRect();
+  if (!t) { if (xong) bt.scrollLeft = 0; return; }
+  if (r.right > k.right - 8) bt.scrollLeft += r.right - k.right + 24; else if (r.left < k.left + 4) bt.scrollLeft -= k.left - r.left + 24;
+  if (r.bottom > k.bottom) bt.scrollTop += r.bottom - k.bottom; else if (r.top < k.top) bt.scrollTop -= k.top - r.top;
+}
+
+/* Sửa biểu thức */
+const moi = (h = []) => { goc = h; tro = { h: goc, i: goc.length }; xong = sai = null; xemLich = 0; };
+function them(m, o) {
+  tro.h.splice(tro.i, 0, m);
+  tro = o === undefined ? { h: tro.h, i: tro.i + 1 } : { h: m.o[o], i: m.o[o].length };
+}
+// Vừa ra kết quả: bấm phép tính thì tính tiếp từ Ans, bấm phím khác thì sang phép mới
+function chuanBi(noiTiep) { if (xong) moi(noiTiep ? ['Ans'] : []); sai = null; }
+function chen(m) {
+  chuanBi(['+', '−', '×', '÷', '⏨', 'nPr', 'nCr', '^', '*', '/', '-'].includes(m) || laHau(m));
+  them(m);
+}
+// Phần đứng ngay trước con trỏ, để phím phân số lấy làm tử số
+function layTruoc() {
+  const h = tro.h;
+  let j = tro.i;
+  while (j && laHau(h[j - 1])) j--;
+  if (laySo(h[j - 1])) while (j && laySo(h[j - 1])) j--;
+  else if (h[j - 1] === ')') { let sau = 0; do { j--; sau += h[j] === ')' ? 1 : /\($/.test(h[j]) ? -1 : 0; } while (j && sau); if (sau) j = tro.i; }
+  else if (typeof h[j - 1] === 'object' || /^(\{.\}|Ans|π|e)$/.test(h[j - 1])) j--;
+  else j = tro.i;
+  const lay = h.splice(j, tro.i - j);
+  tro.i = j;
+  return lay;
+}
+const KHUON = {
+  ps() { chuanBi(true); const tu = layTruoc(); them({ k: 'ps', o: [tu, []] }, tu.length ? 1 : 0); },
+  can() { chuanBi(); them({ k: 'can', o: [[]] }, 0); },
+  can3() { chuanBi(); them({ k: 'canN', o: [['3'], []] }, 1); },
+  canN() { chuanBi(true); const n = layTruoc(); them({ k: 'canN', o: [n, []] }, n.length ? 1 : 0); },
+  mu() { chuanBi(true); them({ k: 'mu', o: [[]] }, 0); },
+  logc() { chuanBi(); them({ k: 'logc', o: [[], []] }, 0); },
+  abs() { chuanBi(); them({ k: 'abs', o: [[]] }, 0); },
+  muoi() { chuanBi(); if (laySo(tro.h[tro.i - 1])) them('×'); them('1'); them('0'); KHUON.mu(); },   // 2 rồi 10^■ là 2×10^■, không phải 210^■
+  emu() { chuanBi(); them('e'); KHUON.mu(); }
+};
+// Khuôn đang chứa hàng h: { h: hàng ngoài, i: vị trí, m: khuôn, o: ô thứ mấy }
+function chaCua(h, trong = goc) {
+  for (let i = 0; i < trong.length; i++) if (trong[i].o) for (let o = 0; o < trong[i].o.length; o++) {
+    if (trong[i].o[o] === h) return { h: trong, i, m: trong[i], o };
+    const c = chaCua(h, trong[i].o[o]);
+    if (c) return c;
+  }
+}
+function xoa() {
+  if (xong) { xong = null; tro = { h: goc, i: goc.length }; }
+  sai = null;
+  const { h, i } = tro, m = h[i - 1];
+  if (!i) {   // đầu một ô: bỏ khuôn, giữ lại những gì đã gõ
+    const c = chaCua(h);
+    if (!c) return;
+    c.h.splice(c.i, 1, ...c.m.o.flat());
+    tro = { h: c.h, i: c.i + c.m.o.slice(0, c.o).flat().length };
+  } else if (typeof m === 'object' && m.o.some(o => o.length)) tro = { h: m.o.at(-1), i: m.o.at(-1).length };
+  else { h.splice(i - 1, 1); tro.i--; }
+}
+function di(huong) {
+  if (xong || sai) {   // sau kết quả: ◀ về cuối, ▶ về đầu biểu thức để sửa
+    if (huong === 'len' || huong === 'xuong') return xemLai(huong === 'len' ? 1 : -1);
+    if (xong) tro = { h: goc, i: huong === 'trai' ? goc.length : 0 };
+    xong = sai = null;
+    return;
+  }
+  const p = cho.findIndex(c => c.h === tro.h && c.i === tro.i);
+  if (huong === 'trai' || huong === 'phai') {
+    tro = { ...(cho[p + (huong === 'trai' ? -1 : 1)] || cho[huong === 'trai' ? cho.length - 1 : 0]) };
+    return;
+  }
+  for (let c = chaCua(tro.h); c; c = chaCua(c.h)) if (c.m.k === 'ps' && c.o === (huong === 'len' ? 1 : 0)) {
+    const o = c.m.o[1 - c.o];
+    tro = { h: o, i: o.length };
+    return;
+  }
+  xemLai(huong === 'len' ? 1 : -1);
+}
+function xemLai(b) {
+  const n = xemLich + b, c = lich[lich.length - n];
+  if (!c) return;
+  moi(structuredClone(c.h));
+  xemLich = n;
+  xong = { v: c.v, kieu: dat.tp ? 'tp' : 'ps' };
+}
+function tinhRa(kieu) {
+  if (!goc.length) return;
+  try {
+    const v = tinh(thanhChu(goc), ans, !dat.rad, bien);
+    ans = v; xong = { v, kieu: kieu || (dat.tp ? 'tp' : 'ps') }; sai = null; xemLich = 1;
+    lich.push({ h: structuredClone(goc), v });
+    if (lich.length > 30) lich.shift();
+    return true;
+  } catch (e) { xong = null; sai = e; }
+}
+function luu(b, viec) {   // STO, M+, M−: chưa bấm = thì tính luôn
+  if (!xong && !tinhRa()) return;
+  bien[b] = viec ? (bien[b] || 0) + viec * xong.v : xong.v;
+}
+const LENH = {
+  shift: () => { che = che === 'S' ? '' : 'S'; }, alpha: () => { che = che === 'A' ? '' : 'A'; },
+  menu: () => { phu = phu ? '' : 'dat'; }, on: () => { moi(); phu = ''; }, off: () => dong(mt),
+  trai: () => di('trai'), phai: () => di('phai'), len: () => di('len'), xuong: () => di('xuong'),
+  del: xoa, ac: () => moi(), bang: () => tinhRa(), xapXi: () => tinhRa('tp'),
+  sto: () => { che = 'STO'; }, nho: () => { phu = 'nho'; }, cong: () => luu('M', 1), tru: () => luu('M', -1),
+  sd: () => { if (xong) xong.kieu = xong.kieu === 'ps' && phanSo(xong.v) ? 'tp' : 'ps'; },
+  eng: () => doiEng(-3), engTrai: () => doiEng(3)
+};
+// Số mũ là bội của 3 (kilo, mega, mili). Bấm tiếp thì dời dấu phẩy 3 chữ số
+function doiEng(b) {
+  if (!xong || !xong.v) return;
+  const e = xong.kieu === 'eng' ? xong.e + b : Math.floor(Math.log10(Math.abs(xong.v)) / 3 + 1e-12) * 3 + (b > 0 ? 3 : 0);
+  const a = Math.abs(xong.v / 10 ** e);
+  if (a < 1e10 && a >= 1e-4) xong = { v: xong.v, kieu: 'eng', e };
+}
+function chonPhu(c) {
+  if (phu === 'dat' && '1234'.includes(c)) {
+    if (c < 3) dat.rad = c === '2'; else dat.tp = c === '4';
+    try { localStorage.setItem('mkd-mt', JSON.stringify(dat)); } catch { /* không lưu được thì chỉ dùng trong lần này */ }
+    if (xong && c > 2) xong.kieu = dat.tp ? 'tp' : 'ps';
+  } else if (phu === 'nho' && c[0] === '{') chen(c);
+  else return;
+  phu = '';
+}
+function lam(viec) {
+  if (viec[0] !== ':') return chen(viec);
+  const v = viec.slice(1);
+  (LENH[v] || KHUON[v])();
 }
 function bam(i) {
-  const [n, chu] = PHIM[i];
-  if (n === '=') return hien(true);
-  if (n === 'AC') bt.value = '';
-  else if (n === '⌫') {
-    // Xoá cả tên hàm một lần: "log(" mất hết chứ không mất từng chữ
-    const cuoi = bt.selectionEnd, tu = bt.selectionStart < cuoi ? bt.selectionStart
-      : cuoi - (bt.value.slice(0, cuoi).match(/(?:arctan|log₂|log|ln|sin|cos|tan|√)\($|Ans$|; $|.$/)?.[0].length || 0);
-    bt.setRangeText('', tu, cuoi, 'end');
-  } else chen(chu);
-  vuaTinh = false;
-  hien();
+  const [, , , , viec, vang, chuDo] = PHIM[i], cu = che;
+  if (![':shift', ':alpha'].includes(viec)) che = '';
+  if (cu === 'STO' && chuDo) luu(chuDo);
+  else if (phu && !(cu === 'S' && vang) && ![':menu', ':on'].includes(viec)) {
+    if (phu === 'nho' && chuDo) chonPhu(`{${chuDo}}`); else if (/^\d$/.test(viec)) chonPhu(viec); else phu = '';
+  } else if (cu === 'S' && vang) lam(vang);
+  else if (cu === 'A' && chuDo) chen(chuDo === 'e' ? 'e' : `{${chuDo}}`);
+  else lam(viec);
+  ve();
 }
-const khungPhim = mt.querySelector('.mt-phim');
-khungPhim.addEventListener('pointerdown', e => e.preventDefault());   // giữ con trỏ trong ô biểu thức
-khungPhim.addEventListener('click', e => { const b = e.target.closest('[data-phim]'); if (b) bam(+b.dataset.phim); });
-bt.addEventListener('keydown', e => {
-  if (e.key === 'Enter' || (e.key === '=' && !e.ctrlKey)) { e.preventDefault(); hien(true); }
-  // Sau khi ra kết quả, gõ phép tính trên bàn phím cũng tính tiếp từ kết quả
-  else if (vuaTinh && /^[-+*/^!]$/.test(e.key) && !e.ctrlKey) { bt.value = 'Ans'; vuaTinh = false; }
+const may = mt.querySelector('.mt-may');
+may.addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });   // giữ tiêu điểm ở màn hình
+may.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.chon) { chonPhu(b.dataset.chon); ve(); } else bam(+b.dataset.phim);
+  if (e.detail && mt.open) bt.focus({ preventScroll: true });
 });
-bt.addEventListener('input', () => { vuaTinh = false; hien(); });
-mt.querySelector('.mt-goc').onchange = () => hien();
+// Chạm vào biểu thức để đặt con trỏ
+bt.addEventListener('click', e => {
+  const m = e.target.closest('[data-p]');
+  let c = { h: goc, i: goc.length };
+  if (m) {
+    const r = m.getBoundingClientRect(), d = cho[+m.dataset.p];
+    c = { h: d.h, i: Math.min(d.h.length, d.i + (e.clientX > r.left + r.width / 2 ? 1 : 0)) };
+  }
+  xong = sai = null; tro = c; ve();
+});
+const PHIM_THAT = { Enter: ':bang', '=': ':bang', Backspace: ':del', Delete: ':ac', ArrowLeft: ':trai', ArrowRight: ':phai', ArrowUp: ':len', ArrowDown: ':xuong', '^': ':mu', '*': '×', '/': '÷', '-': '−', '.': ',' };
+bt.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || !(PHIM_THAT[e.key] || /^[\p{L}\d+(),;!%π√² ]$/u.test(e.key))) return;
+  e.preventDefault();
+  che = '';
+  if (phu) { if (/^\d$/.test(e.key)) chonPhu(e.key); else phu = ''; }
+  else lam(PHIM_THAT[e.key] || e.key);
+  ve();
+});
+document.addEventListener('paste', e => {
+  if (document.activeElement !== bt) return;
+  e.preventDefault();
+  chuanBi();
+  const chu = e.clipboardData.getData('text').trim().slice(0, 200).replace(/\s+/g, ' ').replace(/(sin|cos|tan)⁻¹/g, 'arc$1');
+  for (const c of chu.match(/⁻¹|./gu) || []) them(c);
+  ve();
+});
+document.addEventListener('copy', e => {
+  if (document.activeElement !== bt || !xong || String(getSelection())) return;
+  e.preventDefault();
+  e.clipboardData.setData('text/plain', docKq.textContent.slice(2).replace(/\u00a0/g, ''));
+});
+ve();
 
 // Cho trang bài tính và trang thẻ ghi nhớ dùng chung
 window.CONG_CU = { CONG_THUC, tex, giai, tinh: s => tinh(s, 0, true) };

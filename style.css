@@ -33,7 +33,7 @@ html { scroll-padding-top: 64px; }
 /* Các popup trong cong-cu.js: lý thuyết và công thức bên trái, máy tính bên phải */
 .pop { position: fixed; inset: auto; bottom: 16px; z-index: 10; margin: 0; padding: 12px 16px 16px; max-height: calc(100dvh - 88px); color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 10px; box-shadow: 0 8px 32px rgb(0 0 0 / .22); }
 .pop[open] { display: flex; flex-direction: column; }
-.pop [hidden] { display: none; }
+.pop [hidden] { display: none !important; }
 .pop-dau { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .pop h2 { font-size: 17px; margin: 0; padding: 0; }
 .pop-dau button { border: 0; background: none; width: 40px; margin-right: -10px; }
@@ -57,20 +57,73 @@ html { scroll-padding-top: 64px; }
 .hoi li b { font-weight: 600; }
 .tiep { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 12px 0 20px; font-size: 14px; }
 .lk { border: 0; background: none; padding: 0; min-height: 0; font: inherit; text-decoration: underline; }
-#cc-mt { right: 16px; width: 340px; overflow-y: auto; }
-#mt-bt { width: 100%; flex: none; font: 20px/1.4 Consolas, monospace; text-align: right; background: var(--page); }
-#mt-kq { flex: none; min-height: 44px; padding: 4px 2px; text-align: right; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-#mt-kq sup { line-height: 0; }
-#mt-kq.tam { color: var(--ink2); font-weight: 400; }
-#mt-kq.loi, #mt-kq.nho { font-size: 15px; font-weight: 400; line-height: 1.3; }
-#mt-kq.loi { color: var(--bad); }
-.mt-phim { flex: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.mt-phim button { padding: 0; min-height: 40px; touch-action: manipulation; }
-.mt-phim button:active { background: var(--grid); }
-.mt-phim sub, .mt-phim sup { font-size: 11px; line-height: 0; }
-.mt-phim .bang { grid-column: span 3; color: var(--page); background: var(--ink); border-color: var(--ink); }
-.mt-goc { display: flex; gap: 4px 14px; align-items: center; margin: 10px 0 4px; font-size: 14px; color: var(--ink2); }
-.mt-goc label { display: flex; gap: 6px; align-items: center; min-height: 32px; cursor: pointer; }
+/* Máy tính: thân máy tối ở cả hai chế độ sáng và tối, như máy thật */
+#cc-mt { right: 16px; width: 348px; overflow-y: auto; padding: 6px 14px 10px; color: #f1f1f1; background: #1c1e22; border-color: #3b3e45; border-radius: 16px; }
+#cc-mt .pop-dau { margin-bottom: 4px; }
+#cc-mt h2 { font-size: 15px; }
+#cc-mt h2 small { font-size: 12px; font-weight: 400; color: #a9adb5; margin-left: 6px; }
+#cc-mt .pop-dau button { color: inherit; min-height: 30px; }
+#cc-mt details, #cc-mt summary { color: #c4c8cf; }
+#cc-mt details { font-size: 14px; margin-top: 10px; }
+#cc-mt .sub { color: #b9bdc5; }
+#cc-mt .mt-lcd { position: relative; display: flex; flex-direction: column; height: 124px; padding: 3px 8px 6px; color: #10150f; background: #cfd9cb; border: 3px solid #0c0d0f; border-radius: 6px; }
+#cc-mt .mt-bao { display: flex; gap: 8px; height: 14px; font-size: 11px; line-height: 14px; font-weight: 700; }
+#mt-bt { flex: 1; min-height: 0; overflow: auto; scrollbar-width: none; font-size: 20px; line-height: 1.2; white-space: nowrap; cursor: text; user-select: none; }
+#mt-bt:focus-visible { outline: none; }
+#cc-mt .mt-lcd:has(#mt-bt:focus-visible) { border-color: #6f97c9; }
+#mt-kq { flex: none; min-height: 26px; text-align: right; font-size: 21px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+#cc-mt sup, #cc-mt .nap sub { line-height: 0; }
+#cc-mt #mt-kq.loi { color: inherit; text-align: left; font-size: 13px; line-height: 1.3; }
+#mt-kq.loi b { display: block; font-size: 15px; }
+#mt-phu { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr; gap: 2px; padding: 4px; background: inherit; border-radius: 3px; overflow: auto; }
+#cc-mt [data-phu=nho] #mt-phu { grid-template-columns: repeat(3, 1fr); }
+#mt-phu button { min-height: 0; padding: 2px 6px; font-size: 13px; text-align: left; color: inherit; background: none; border: 0; border-radius: 3px; overflow-wrap: anywhere; }
+#mt-phu [aria-pressed=true] { color: #cfd9cb; background: #10150f; }
+#cc-mt .an { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Biểu thức viết như trên giấy */
+#cc-mt .hang { display: inline-flex; align-items: center; min-height: 1.2em; }
+#cc-mt .hang > [data-p] { display: inline-flex; align-items: center; white-space: pre; }
+#cc-mt .hang small { font-size: .8em; }
+#cc-mt .hang sup { font-size: .65em; margin-bottom: .9em; line-height: 1; }
+#cc-mt .ps { display: inline-flex; flex-direction: column; align-items: stretch; text-align: center; vertical-align: middle; font-size: .88em; margin: 0 2px; }
+#cc-mt .ps > span { padding: 0 3px; }
+#cc-mt .ps > span + span { border-top: 1.5px solid; }
+#cc-mt .can { display: inline-flex; align-self: stretch; margin-top: 2px; }
+#cc-mt .can svg { width: 10px; height: auto; align-self: stretch; fill: none; stroke: currentColor; stroke-width: 1.4; }
+#cc-mt .can > span { border-top: 1.4px solid; padding: 1px 2px 0; }
+#cc-mt #mt-bt > .hang > .rong { display: none; }
+#cc-mt .mu, #cc-mt .nho-tren { font-size: .7em; margin-bottom: 1em; }
+#cc-mt .cao .mu { margin-bottom: 2.6em; }
+#cc-mt .nho-tren { margin-right: -5px; }
+#cc-mt .nho-duoi { font-size: .7em; margin-top: .9em; }
+#cc-mt .tri { border: solid; border-width: 0 1.5px; padding: 0 3px; margin: 0 2px; }
+#cc-mt .rong { width: .62em; height: .85em; border: 1.3px dashed; margin: 1px; }
+#cc-mt .tro { width: 2px; height: 1.1em; margin: 0 -1px; background: currentColor; animation: nhay 1s steps(1) infinite; }
+@keyframes nhay { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #cc-mt .tro { animation: none; } }
+/* Phím: nhãn vàng và đỏ nằm trên nắp phím, cả vùng đó đều bấm được */
+#cc-mt .mt-may button[data-phim] { display: block; min-width: 0; min-height: 0; padding: 0; color: inherit; background: none; border: 0; touch-action: manipulation; }
+#cc-mt .chu { display: flex; justify-content: space-between; height: 15px; padding: 0 3px; font-size: 11px; line-height: 15px; white-space: nowrap; }
+#cc-mt .chu span { color: #f0c33c; }
+#cc-mt .chu span + span { color: #ff8078; }
+#cc-mt .nap { display: flex; align-items: center; justify-content: center; height: 26px; font-size: 14px; white-space: nowrap; background: #33363d; border-radius: 6px; box-shadow: 0 2px 0 #0b0c0e; }
+#cc-mt .nap .ps { font-size: 7px; line-height: 1.3; }
+#cc-mt .nap u, #cc-mt .chu u { display: inline-block; width: .55em; height: .75em; border: 1px solid; margin-left: 1px; }
+#cc-mt button:active > .nap { transform: translateY(2px); box-shadow: none; }
+#cc-mt .mt-may button:focus-visible { outline: 2px solid #8db8ee; outline-offset: 1px; }
+#cc-mt .mt-tren { display: grid; grid-template: "s a p m o" / 1fr 1fr 84px 1fr 1fr; gap: 6px; align-items: center; margin-top: 6px; }
+#cc-mt .mt-tren .nap { font-size: 10px; height: 24px; }
+#cc-mt .mt-tren [data-che=S] .nap { color: #1c1e22; background: #f0c33c; }
+#cc-mt .mt-tren [data-che=A] .nap { color: #1c1e22; background: #ff8078; }
+#cc-mt .mt-tren [aria-pressed=true] .nap { outline: 2px solid #fff; }
+#cc-mt .mt-pad { grid-area: p; display: grid; grid-template: ". l ." "t . p" ". x ." / 1fr 1fr 1fr; height: 56px; background: #33363d; border-radius: 30px; }
+#cc-mt .mt-pad button { font-size: 11px; line-height: 18px; }
+#cc-mt .mt-pad button:nth-child(1) { grid-area: l; } #cc-mt .mt-pad button:nth-child(2) { grid-area: t; } #cc-mt .mt-pad button:nth-child(3) { grid-area: p; } #cc-mt .mt-pad button:nth-child(4) { grid-area: x; }
+#cc-mt .mt-pad button:active { color: #f0c33c; }
+#cc-mt .mt-ham { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px 6px; }
+#cc-mt .mt-so { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px 7px; margin-top: 4px; }
+#cc-mt .mt-so .nap { height: 32px; font-size: 18px; font-weight: 600; color: #15171a; background: #e6e8ea; box-shadow: 0 2px 0 #8d9197; }
+#cc-mt .mt-so .nap:has(sup) { font-size: 14px; }
 .pop ul { margin: 4px 0 0; padding-left: 20px; }
 @media (max-width: 1000px) { #cc-lt, #cc-ct { width: min(620px, 100vw - 32px); } }
 @media (max-width: 640px) {
