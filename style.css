@@ -50,6 +50,7 @@ html { scroll-padding-top: 64px; }
 .ct-ds h4 { margin: 14px 0 0; font-size: 15px; color: var(--ink2); }
 .ct-ds ul, .ct-ds ol { margin: 6px 0; padding-left: 20px; font-size: 15px; }
 .ct-ds li { margin-bottom: 6px; }
+.ct-ds p.muc { margin: 6px 0; font-size: 15px; }
 .bang-lt { overflow-x: auto; margin: 10px 0; }
 .bang-lt th, .bang-lt td { text-align: left; vertical-align: top; padding: 5px 12px 5px 0; }
 .hoi { border-left: 3px solid var(--c1); padding-left: 12px; margin: 14px 0; }
@@ -177,3 +178,35 @@ tr.on { background: var(--grid); font-weight: 600; }
 summary { cursor: pointer; font-size: 14px; color: var(--ink2); }
 
 @media (max-width: 800px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+
+/* Trang chọn môn và trang chủ của từng môn */
+.nha { max-width: 860px; }
+.nha h1 { font-size: 32px; margin-top: 16px; }
+.nha section { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 4px 24px; border-top: 1px solid var(--axis); padding: 16px 0 8px; }
+.nha h2 { font-size: 15px; padding-top: 8px; }
+#ds-mo-phong { margin-top: 24px; }
+.nha .on { display: block; margin-top: 20px; padding: 14px 16px; text-decoration: none; background: var(--surface); border: 1px solid var(--axis); border-radius: 10px; }
+.nha .on:hover, .nha .on:focus-visible { border-color: var(--ink); }
+.nha .on b { display: block; font-size: 20px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--axis); }
+.nha .hai { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 16px; }
+.nha section a { display: block; text-decoration: none; padding: 8px 12px; margin: 0 -12px; border-radius: 8px; }
+.nha section a:hover, .nha section a:focus-visible { background: var(--grid); }
+.nha section b { display: block; font-size: 18px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--axis); }
+@media (max-width: 640px) { .nha section { grid-template-columns: minmax(0, 1fr); } }
+
+/* Sơ đồ trao đổi bản tin trong trinh-tu.js */
+.tt-nut { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.tt-nut button:disabled { opacity: .5; cursor: default; }
+.tt-chinh { background: var(--ink); color: var(--page); border-color: var(--ink); font-weight: 600; }
+.tt-nd { font-family: Cambria, "Times New Roman", serif; font-size: 18px; background: var(--page); border-radius: 6px; padding: 8px 12px; margin: 8px 0; overflow-wrap: anywhere; }
+.tt-lo { border-left: 3px solid var(--bad); padding-left: 10px; }
+.tt-ket { border-left: 3px solid var(--c3); padding-left: 10px; }
+.tt-moi { color: var(--c1); }
+#trinh-tu sub, #trinh-tu sup { line-height: 0; }
+#trinh-tu th { width: 34%; vertical-align: top; }
+#trinh-tu td { text-align: left; }
+@media (min-width: 801px) {
+  .tt-cot { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .tt-nut { position: sticky; bottom: 0; background: var(--surface); padding: 10px 0; margin-bottom: -10px; }
+  .tt-cot > :last-child { position: sticky; top: 70px; align-self: start; }
+}

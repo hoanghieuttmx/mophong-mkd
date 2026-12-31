@@ -24,7 +24,6 @@ sup, sub { line-height: 0; }
 </style>
 </head>
 <body>
-<nav class="top"><div><a href="index.html">← Trang chủ</a><a href="on-tap.html">Câu hỏi ôn tập</a></div></nav>
 <main>
 <h1>Thẻ ghi nhớ</h1>
 <p class="sub">Tự nhớ lại trước, rồi bấm vào thẻ để lật. Thẻ đã nhớ sẽ quay lại sau 1, 3, 7 rồi 14 ngày; thẻ chưa nhớ quay lại ngay trong lượt này.</p>
@@ -35,12 +34,12 @@ sup, sub { line-height: 0; }
 <p class="sub" id="phim" style="margin-top:12px">Bàn phím: dấu cách để lật, 1 là chưa nhớ, 2 là đã nhớ.</p>
 </main>
 <script src="chung.js"></script>
-<script src="cau-hoi.js"></script>
+<script>napMon('cau-hoi.js')</script>
 <script src="tien-do.js"></script>
-<script src="the-nho.js"></script>
+<script>napMon('the-nho.js')</script>
 <script>
 const NGAY = 864e5, HEN = [0, 1, 3, 7, 14], MOI_LUOT = 20;
-let nhoThe = doc(localStorage, 'mkd-the') || {}; // { mã thẻ: [mức 0 đến 4, ngày ôn lại (ms)] }
+let nhoThe = doc(localStorage, KHOA('the')) || {}; // { mã thẻ: [mức 0 đến 4, ngày ôn lại (ms)] }
 let kho = [], hang = [], quen = new Set(), tongLuot = 0, lat = false;
 
 const trongLoc = () => kho.filter(t => ($('ch').value === '0' || t.ch === +$('ch').value) && (!$('loai').value || t.loai === $('loai').value));
@@ -63,14 +62,14 @@ function hien() {
     return;
   }
   $('luot').textContent = `Còn ${hang.length} thẻ trong lượt`;
-  $('the').innerHTML = `<span class="sub">Chương ${t.ch}. ${CHUONG[t.ch]}</span><span class="t">${dep(t.truoc)}</span>` + (lat ? t.sauHTML ?? `<span>${dep(t.sau)}</span>` : '<span class="sub">Bấm để lật</span>');
+  $('the').innerHTML = `<span class="sub">${MON.goi} ${t.ch}. ${CHUONG[t.ch]}</span><span class="t">${dep(t.truoc)}</span>` + (lat ? t.sauHTML ?? `<span>${dep(t.sau)}</span>` : '<span class="sub">Bấm để lật</span>');
 }
 function cham(nhoRoi) {
   if (!hang.length || !lat) return;
   const t = hang.shift(), muc = nhoThe[t.ma]?.[0] || 0;
   if (nhoRoi) { const m = quen.has(t.ma) ? 1 : Math.min(muc + 1, 4); nhoThe[t.ma] = [m, Date.now() + HEN[m] * NGAY - NGAY / 4]; }
   else { quen.add(t.ma); nhoThe[t.ma] = [0, 0]; hang.splice(Math.min(4, hang.length), 0, t); }
-  ghi(localStorage, 'mkd-the', nhoThe); lat = false; hien(); $('the').focus({ preventScroll: true });
+  ghi(localStorage, KHOA('the'), nhoThe); lat = false; hien(); $('the').focus({ preventScroll: true });
 }
 $('the').onclick = () => { if (hang.length) { lat = !lat; hien(); } else trongLoc().some(t => !nhoThe[t.ma] || nhoThe[t.ma][1] <= Date.now()) ? luotMoi() : onSom(); };
 $('chua').onclick = () => cham(false); $('nho').onclick = () => cham(true);
@@ -80,10 +79,10 @@ document.addEventListener('keydown', e => {
   if (e.key === '1') cham(false); if (e.key === '2') cham(true);
   if (e.key === ' ' && !e.target.closest('button, a')) { e.preventDefault(); $('the').click(); }
 });
-$('ch').innerHTML = '<option value="0">Tất cả các chương</option>' + Object.entries(CHUONG).map(([k, t]) => `<option value="${k}">${k}. ${t}</option>`).join('');
+$('ch').innerHTML = '<option value="0">Tất cả các ' + MON.goi.toLowerCase() + '</option>' + Object.entries(CHUONG).map(([k, t]) => `<option value="${k}">${k}. ${t}</option>`).join('');
 // Chờ cong-cu.js (nạp sau) để có thẻ công thức
 addEventListener('load', () => {
-  const { CONG_THUC, tex, giai } = CONG_CU;
+  const { tex, giai } = CONG_CU;
   kho = [...THUAT_NGU.map(t => ({ ...t, loai: 'tn' })), ...CONG_THUC.map(([ch, ten, f, k]) => ({ ma: `ct${ch}:${ten}`, ch, loai: 'ct', truoc: ten, sauHTML: `<span class="cong">${f.map(x => `<span>${tex(x, true)}</span>`).join('')}</span><span class="sub">${giai(k)}</span>` }))];
   luotMoi();
 });

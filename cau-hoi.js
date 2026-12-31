@@ -1,11 +1,5 @@
 // Ngân hàng câu hỏi của trang on-tap.html. Thêm câu mới: thêm một dòng vào đúng mảng.
 // Cách gõ: x_c hiện thành chỉ số dưới, 10^−3 hiện thành số mũ.
-const CHUONG = {
-  1: 'Có dây và không dây', 2: 'Sóng vô tuyến', 3: 'Điều chế và I/Q', 4: 'Ăng-ten và dB', 5: 'Suy hao đường truyền',
-  6: 'Đa đường và fading', 7: 'FEC, phân tập, MIMO', 8: 'OFDM', 9: 'Trải phổ và CDMA', 10: 'Tầng liên kết và WiFi',
-  11: 'Mạng tế bào', 12: 'Từ 2G đến 5G'
-};
-
 // [chương, câu hỏi, [đáp án ĐÚNG đứng đầu, ba đáp án sai], giải thích, trang mô phỏng (nếu có)]
 const TRAC_NGHIEM = [
   [1, 'TCP giảm tốc độ gửi mỗi khi mất gói vì nó giả định điều gì?', ['Mất gói là do mạng tắc nghẽn', 'Mất gói là do máy nhận đã tắt', 'Mất gói là do địa chỉ IP vừa đổi', 'Mất gói là do hai khung va chạm'], 'Trên cáp, lỗi bit rất hiếm nên mất gói gần như luôn do tắc nghẽn. Trên vô tuyến, gói mất vì nhiễu cũng bị hiểu như vậy, nên TCP giảm tốc oan.'],
@@ -1115,19 +1109,3 @@ const BOI_CANH = [
     ]
   }
 ];
-
-// Gộp thành một danh sách chung. Câu tự luận có y = [{d: điểm, t: nội dung}].
-const CAU = (() => {
-  const list = [], dem = {};
-  const them = (loai, c, q) => { const k = c + loai; dem[k] = (dem[k] || 0) + 1; list.push({ id: k + dem[k], c, loai, ...q }); };
-  const y = ds => ds.map(v => Array.isArray(v) ? { d: v[0], t: v[1] } : { d: 1, t: v });
-  for (const [c, q, o, e, mp] of TRAC_NGHIEM) them('tn', c, { q, o, dung: 0, e, mp });
-  for (const [c, q, d, e, mp] of DUNG_SAI) them('ds', c, { q, o: ['Đúng', 'Sai'], dung: d ? 0 : 1, e, mp });
-  for (const [c, q, ds, mp] of TU_LUAN) them('tl', c, { q, y: y(ds), mp });
-  DE_THI.forEach((de, i) => de.forEach(([q, ds, mp]) => them('de', i + 1, { q, y: y(ds), mp })));
-  BOI_CANH.forEach((b, i) => {
-    for (const [q, o, e, mp] of b.tn) them('bc', i + 1, { bc: b.mo, q, o, dung: 0, e, mp });
-    for (const [q, ds, mp] of b.tl) them('bc', i + 1, { bc: b.mo, q, y: y(ds), mp });
-  });
-  return list;
-})();

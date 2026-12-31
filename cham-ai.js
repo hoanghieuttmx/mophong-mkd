@@ -38,7 +38,7 @@ const SCHEMA = {
   }
 };
 
-const HE_THONG = `Bạn là giảng viên chấm bài tự luận môn Mạng không dây bậc đại học. Bạn nhận một JSON gồm boi_canh (nếu có, là số liệu dùng chung cho câu hỏi), cau_hoi, thang_diem (danh sách ý, mỗi ý có diem_toi_da) và bai_lam của sinh viên.
+const HE_THONG = `Bạn là giảng viên chấm bài tự luận môn ${MON.ten} bậc đại học. Bạn nhận một JSON gồm boi_canh (nếu có, là số liệu dùng chung cho câu hỏi), cau_hoi, thang_diem (danh sách ý, mỗi ý có diem_toi_da) và bai_lam của sinh viên.
 Cách chấm:
 - Chấm từng ý trong thang_diem theo đúng thứ tự. Sinh viên diễn đạt khác, viết tắt hoặc sai chính tả mà đúng bản chất thì vẫn cho đủ điểm.
 - Nêu đúng một phần thì cho một phần điểm, theo bước 0,25. Không nhắc tới hoặc sai kiến thức thì cho 0.

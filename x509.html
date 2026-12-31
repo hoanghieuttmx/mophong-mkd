@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chuỗi chứng thực X.509</title>
+<link rel="stylesheet" href="style.css">
+<style>
+#chuoi { list-style: none; padding: 0; margin: 8px 0 0; }
+#chuoi li { padding: 8px 12px; margin-bottom: 8px; background: var(--page); border-radius: 6px; }
+#chuoi b { font-size: 17px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Chuỗi chứng thực</h1>
+<p class="sub">Mỗi người chỉ tin sẵn CA đã cấp chứng chỉ cho mình. Chọn hai người và xem chuỗi dẫn tới người kia, rồi thử làm hỏng một mắt xích.</p>
+<div class="controls" id="controls"></div>
+<div class="cols">
+<div class="panel"><svg id="cay" viewBox="0 0 520 400" role="img" aria-label="Cây các CA"></svg>
+<div class="legend"><span><i style="background:var(--c1)"></i>Chuỗi đang dùng</span><span><i style="background:var(--bad)"></i>Chứng chỉ hỏng</span></div></div>
+<div class="panel" role="status"><h2 id="tieu"></h2><p id="ket"></p><ol id="chuoi"></ol></div>
+</div>
+<div class="panel note"><h2>Ghi nhớ</h2><ul>
+<li>X&lt;&lt;W&gt;&gt; là chứng chỉ của W do X cấp. Có khoá công khai của X thì kiểm tra được và lấy ra khoá công khai của W.</li>
+<li>Đi ngược lên tổ tiên chung gần nhất, rồi đi xuống. Chữ sau của mắt xích trước là chữ trước của mắt xích sau.</li>
+<li>Chuỗi chỉ mạnh bằng mắt xích yếu nhất: một chứng chỉ hỏng là cả chuỗi không dùng được.</li></ul></div>
+</main>
+<script src="chung.js"></script>
+<script>
+const NUT = { U: [260, 34], V: [260, 104], W: [140, 184], Y: [380, 184], X: [140, 264], Z: [380, 264], C: [80, 354], A: [200, 354], B: [380, 354] };
+const CANH = ['UV', 'VW', 'VY', 'WX', 'YZ', 'XC', 'XA', 'ZB'], CHA = { A: 'X', C: 'X', B: 'Z' };
+const state = { tu: 'A', den: 'B', cheo: 0, hong: '0' };
+// Đường ngắn nhất từ CA của người kiểm tra tới người kia, chỉ đi qua các chứng chỉ còn tốt
+function duong() {
+  const canh = [...CANH, ...(state.cheo ? ['XZ'] : [])].filter(c => c !== state.hong), hang = [[CHA[state.tu]]], da = new Set(hang[0]);
+  for (let d; d = hang.shift();) {
+    const cuoi = d.at(-1);
+    if (cuoi === state.den) return d;
+    if (CHA[cuoi]) continue; // người dùng không cấp chứng chỉ cho ai
+    for (const c of canh) if (c.includes(cuoi)) { const k = c.replace(cuoi, ''); if (!da.has(k)) { da.add(k); hang.push([...d, k]); } }
+  }
+}
+function render() {
+  const { tu, den, hong } = state, d = tu === den ? null : duong();
+  const dung = c => d?.some((n, i) => i && (d[i - 1] + n === c || n + d[i - 1] === c));
+  $('cay').innerHTML = [...CANH, ...(state.cheo ? ['XZ'] : [])].map(c => { const [a, b] = [...c].map(n => NUT[n]);
+    return line(...a, ...b, c === hong ? 'stroke="var(--bad)" stroke-width="3" stroke-dasharray="3 6"' : dung(c) ? 'stroke="var(--c1)" stroke-width="4"' : 'stroke="var(--axis)" stroke-width="1.5"'); }).join('')
+    + Object.entries(NUT).map(([n, [x, y]]) => { const ng = !!CHA[n], sang = d?.includes(n) || n === tu;
+      return (ng ? `<rect x="${x - 20}" y="${y - 18}" width="40" height="36" rx="6"` : `<circle cx="${x}" cy="${y}" r="20"`) + ` fill="var(--surface)" stroke="var(${sang ? '--c1' : '--axis'})" stroke-width="${sang ? 3 : 1.5}"/>` + text(x, y + 5, n, 'text-anchor="middle" class="v"'); }).join('')
+    + text(310, 30, 'Hình tròn: CA') + text(310, 50, 'Hình vuông: người dùng');
+  $('tieu').textContent = `${tu} kiểm tra chứng chỉ của ${den}`;
+  if (tu === den) { $('ket').textContent = 'Hãy chọn hai người khác nhau.'; $('chuoi').innerHTML = ''; return; }
+  if (!d) { $('ket').textContent = `Không lập được chuỗi. Chứng chỉ giữa ${hong[0]} và ${hong[1]} hỏng mà không có đường khác, nên ${tu} không thể tin khoá công khai của ${den}.`; $('chuoi').innerHTML = ''; return; }
+  const cc = d.slice(1).map((n, i) => [d[i], n]);
+  $('ket').innerHTML = `Chuỗi: <b>${cc.map(([a, b]) => esc(`${a}<<${b}>>`)).join(' ')}</b>`;
+  $('chuoi').innerHTML = cc.map(([a, b], i) => `<li><b>${esc(`${a}<<${b}>>`)}</b><br>${i ? `Dùng khoá của ${a} vừa lấy được` : `${tu} tin sẵn ${a}, dùng khoá công khai của ${a}`} để kiểm tra chữ ký, lấy được khoá công khai của ${b}${b === den ? ', đáng tin' : ''}.</li>`).join('');
+}
+const nguoi = ['A', 'B', 'C'].map(n => [n, n]);
+controls(state, [
+  { k: 'tu', label: 'Người kiểm tra', options: nguoi }, { k: 'den', label: 'Chủ chứng chỉ', options: nguoi },
+  { k: 'cheo', label: 'X và Z chứng nhận chéo', options: [[0, 'Không'], [1, 'Có']] },
+  { k: 'hong', label: 'Chứng chỉ hỏng', options: [['0', 'Không có'], ['WX', 'giữa W và X'], ['VW', 'giữa V và W'], ['VY', 'giữa V và Y'], ['YZ', 'giữa Y và Z'], ['XZ', 'giữa X và Z (chéo)']] }
+], render, [
+  ['B kiểm tra A', { tu: 'B', den: 'A', cheo: 0, hong: '0' }], ['Cùng một CA', { tu: 'A', den: 'C', cheo: 0, hong: '0' }],
+  ['Đường tắt nhờ chứng nhận chéo', { tu: 'A', den: 'B', cheo: 1, hong: '0' }], ['Hỏng giữa V và Y', { tu: 'A', den: 'B', cheo: 0, hong: 'VY' }]
+]);
+</script>
+</body>
+</html>

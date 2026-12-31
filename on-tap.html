@@ -53,11 +53,10 @@ button:disabled { opacity: .5; cursor: default; }
 </style>
 </head>
 <body>
-<nav class="top"><div><a href="index.html">← Trang chủ</a><span class="sub">Ôn tập</span></div></nav>
 <main>
 <h1>Câu hỏi ôn tập</h1>
 <p class="sub">Trắc nghiệm được chấm ngay khi nộp. Tự luận chấm bằng AI nếu bạn có khoá API, hoặc tự chấm theo đáp án từng ý. Bí câu nào thì bấm “Gợi ý” ở câu đó.</p>
-<p class="sub">Cách ôn khác: <a href="bai-tinh.html">Bài tính số ngẫu nhiên</a>, <a href="the-nho.html">Thẻ ghi nhớ</a>.</p>
+<p class="sub">Cách ôn khác: <span id="coTinh"><a href="bai-tinh.html">Bài tính số ngẫu nhiên</a>, </span><a href="the-nho.html">Thẻ ghi nhớ</a>.</p>
 
 <section id="chon">
   <div class="panel">
@@ -115,13 +114,13 @@ button:disabled { opacity: .5; cursor: default; }
 <section id="bai" hidden></section>
 </main>
 <script src="chung.js"></script>
-<script src="cau-hoi.js"></script>
-<script src="goi-y.js"></script>
+<script>napMon('cau-hoi.js', 'goi-y.js')</script>
 <script src="tien-do.js"></script>
 <script src="cham-ai.js"></script>
 <script>
 const theoId = Object.fromEntries(CAU.map(c => [c.id, c]));
-const laTL = c => !!c.y;
+const laTL = c => !!c.y, goiCh = MON.goi, goich = goiCh.toLowerCase(); // "Chương" hoặc "Phần"
+$('coTinh').hidden = !MON.mayTinh;
 
 /* ---------- Khoá AI ---------- */
 let ai = { dv: 'gemini', rieng: {}, ...(doc(sessionStorage, 'mkd-ai') || doc(localStorage, 'mkd-ai')) };
@@ -148,10 +147,10 @@ hienAI();
 /* ---------- Bài đang làm ----------
    { ma: lúc bắt đầu (ms), han: hạn nộp nếu có bấm giờ, xong: lúc nộp, khoa: true nếu khoá gợi ý, cau: [id], tt: {id: thứ tự đáp án}, lam: {id: lựa chọn hoặc bài viết}, nop, diem: {id: [điểm từng ý, null = chưa chấm]}, nx: {id: {y, chung}},
      goi: {id: trắc nghiệm: 1 = đã xem gợi ý, 2 = đã xem đáp án; tự luận: [số thứ tự các ý đã gợi ý]} } */
-let bai = doc(localStorage, 'mkd-bai');
+let bai = doc(localStorage, KHOA('bai'));
 if (!bai?.cau?.length || bai.cau.some(id => !theoId[id])) bai = null;
 if (bai) bai.goi ??= {}; // bài lưu từ trước khi có gợi ý
-const luu = () => ghi(localStorage, 'mkd-bai', bai);
+const luu = () => ghi(localStorage, KHOA('bai'), bai);
 const daLam = id => laTL(theoId[id]) ? !!(bai.lam[id] || '').trim() : bai.lam[id] !== undefined;
 const toiDa = id => laTL(theoId[id]) ? cong(theoId[id].y.map(y => y.d)) : 1;
 // Điểm của một câu, null nếu câu tự luận chưa chấm đủ ý
@@ -182,13 +181,13 @@ function hienTienTrinh() {
   $('daRa').firstElementChild.textContent = `Bạn đã làm ${xong}/${cong(tk.map(t => t.tong))} câu. Câu đã làm đạt sẽ ít được ra lại.`;
   $('oTienDo').hidden = !xong;
   $('tienDoCh').innerHTML = tk.map(t => `<tr><td><button type="button" class="lk" data-luyen="${t.ch}">${t.ch}. ${t.ten}</button></td><td>${t.tiLe === null ? '–' : `<span class="cot"><i style="width:${t.tiLe * 100}%"></i></span><span class="pt">${Math.round(t.tiLe * 100)}%</span>`}</td><td>${t.lam}/${t.tong}</td></tr>`).join('');
-  $('nutYeu').innerHTML = yeu ? `<button type="button" data-luyen="${yeu.ch}">Luyện chương yếu nhất: chương ${yeu.ch}</button>` : '';
+  $('nutYeu').innerHTML = yeu ? `<button type="button" data-luyen="${yeu.ch}">Luyện ${goich} yếu nhất: ${goich} ${yeu.ch}</button>` : '';
   $('oSai').hidden = !(tn.length + tl.length);
   $('nutSai').innerHTML = (tn.length ? `<button type="button" data-sai="10">Luyện ${Math.min(10, tn.length)}/${tn.length} câu trắc nghiệm</button>` : '')
     + (tl.length ? `<button type="button" data-sai="2" data-tl="1">Luyện ${Math.min(2, tl.length)}/${tl.length} câu tự luận</button>` : '');
   $('dsSai').innerHTML = [...tn, ...tl].map(id => { const c = theoId[id]; return `<li>${dep(c.q)} <span class="sub">${tenNguon(c)} · cần đạt thêm ${conNo(id)} lần</span></li>`; }).join('');
 }
-const tenNguon = c => c.loai === 'de' ? `Đề thi thử ${c.c}` : c.loai === 'bc' ? BOI_CANH[c.c - 1].ten : `Chương ${c.c}`;
+const tenNguon = c => c.loai === 'de' ? `Đề thi thử ${c.c}` : c.loai === 'bc' ? BOI_CANH[c.c - 1].ten : `${goiCh} ${c.c}`;
 
 function hienChon() {
   hienTienTrinh();
@@ -201,10 +200,10 @@ function hienChon() {
 const tenLoai = c => laTL(c) ? 'Tự luận' : c.loai === 'ds' ? 'Đúng hay sai' : 'Trắc nghiệm';
 // Bối cảnh mở sẵn ở câu đầu, các câu sau bấm để xem lại
 const boiCanh = (c, i) => c.bc ? `<details class="bc" ${i ? '' : 'open'}><summary>Bối cảnh và số liệu</summary><p>${dep(c.bc)}</p></details>` : '';
-const nhan = (id, i) => { const c = theoId[id]; return `Câu ${i + 1}. ${tenLoai(c)}${c.loai === 'de' || c.loai === 'bc' ? '' : ` · Chương ${c.c}: ${CHUONG[c.c]}`} · ${so(toiDa(id))} điểm${bai.nop ? daGoi(id) : ''}`; };
+const nhan = (id, i) => { const c = theoId[id]; return `Câu ${i + 1}. ${tenLoai(c)}${c.loai === 'de' || c.loai === 'bc' ? '' : ` · ${goiCh} ${c.c}: ${CHUONG[c.c]}`} · ${so(toiDa(id))} điểm${bai.nop ? daGoi(id) : ''}`; };
 const daGoi = id => { const g = bai.goi[id]; return !g ? '' : g === 2 ? ' · đã xem đáp án' : g === 1 ? ' · đã dùng gợi ý' : ` · đã dùng ${g.length} gợi ý`; };
 // Đề thi thử và bài theo bối cảnh trộn nhiều chương nên không có link lý thuyết
-const docThem = c => (c.mp ? ` <a href="${c.mp}">Xem mô phỏng</a>` : '') + (['tn', 'ds', 'tl'].includes(c.loai) ? ` <button type="button" class="lk" data-den="cc-lt" data-ch="${c.c}">Đọc lý thuyết chương ${c.c}</button>` : '');
+const docThem = c => (c.mp ? ` <a href="${c.mp}">Xem mô phỏng</a>` : '') + (['tn', 'ds', 'tl'].includes(c.loai) ? ` <button type="button" class="lk" data-den="cc-lt" data-ch="${c.c}">Đọc lý thuyết ${goich} ${c.c}</button>` : '');
 
 /* ---------- Gợi ý ---------- */
 const khungGoiY = id => bai.khoa ? '' : `<div class="gy" id="g-${id}" role="status">${goiY(id)}</div>`;
@@ -245,7 +244,7 @@ function xinGoiY(id) {
 
 function theCau(id, i) {
   const c = theoId[id], n = bai.nop;
-  if (laTL(c)) return n ? theTuLuan(id, i) : `<div class="panel" id="c-${id}"><p class="sub">${nhan(id, i)}</p>${boiCanh(c, i)}<label class="q" style="display:block" for="t-${id}">${dep(c.q)}</label><textarea id="t-${id}" data-tl="${id}" placeholder="Viết 3 đến 5 ý. Công thức gõ bằng chữ thường, ví dụ 10log10(4) = 6 dB.">${esc(bai.lam[id] || '')}</textarea>${khungGoiY(id)}</div>`;
+  if (laTL(c)) return n ? theTuLuan(id, i) : `<div class="panel" id="c-${id}"><p class="sub">${nhan(id, i)}</p>${boiCanh(c, i)}<label class="q" style="display:block" for="t-${id}">${dep(c.q)}</label><textarea id="t-${id}" data-tl="${id}" placeholder="${MON.viDu || 'Viết 3 đến 5 ý. Công thức gõ bằng chữ thường, ví dụ 10log10(4) = 6 dB.'}">${esc(bai.lam[id] || '')}</textarea>${khungGoiY(id)}</div>`;
   const chon = bai.lam[id];
   const lc = bai.tt[id].map((k, j) => {
     const lop = !n ? '' : k === c.dung ? 'dung' : k === chon ? 'sai' : '';
@@ -373,11 +372,11 @@ $('het').onclick = () => { const bat = !oChuong().some(o => o.checked); oChuong(
 $('batDau').onclick = () => {
   const ch = oChuong().filter(o => o.checked).map(o => +o.value);
   const ids = [...layTN(ch, +$('soTN').value), ...layCau('tl', ch, +$('soTL').value)];
-  $('loiChon').textContent = !ch.length ? 'Hãy chọn ít nhất một chương.' : !ids.length ? 'Hãy chọn ít nhất một câu.' : '';
+  $('loiChon').textContent = !ch.length ? `Hãy chọn ít nhất một ${goich}.` : !ids.length ? 'Hãy chọn ít nhất một câu.' : '';
   if (ids.length) taoBai(ids);
 };
 $('lamTiep').onclick = hienBai;
-$('xoaRa').onclick = () => { if (confirm('Xoá toàn bộ lịch sử làm câu hỏi, gồm cả “Câu cần ôn lại” và “Tiến độ theo chương”?')) { xoaLichSu(); hienTienTrinh(); } };
+$('xoaRa').onclick = () => { if (confirm(doiChu('Xoá toàn bộ lịch sử làm câu hỏi, gồm cả “Câu cần ôn lại” và “Tiến độ theo chương”?'))) { xoaLichSu(); hienTienTrinh(); } };
 $('chon').addEventListener('click', e => {
   const { luyen, sai, tl } = e.target.dataset;
   if (luyen) { oChuong().forEach(o => o.checked = o.value === luyen); hienHet(); $('batDau').click(); }

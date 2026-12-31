@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bắt tay TLS từng bước</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<h1>Bắt tay TLS từng bước</h1>
+<p class="sub">Đổi cách trao đổi khoá và xem bản tin nào thêm vào, bớt đi. Nội dung theo TLS trong tài liệu môn học.</p>
+<div class="controls" id="controls"></div>
+<div id="trinh-tu"></div>
+<div class="panel note"><h2>Ghi nhớ</h2><ul>
+<li>Luôn có: client_hello, server_hello, server_hello_done, client_key_exchange, change_cipher_spec và finished của cả hai bên.</li>
+<li>Muốn biết có server_key_exchange không, hỏi: đọc chứng chỉ xong, máy khách đã đủ dữ liệu để tính bí mật chung chưa?</li>
+<li>certificate_verify chỉ đi kèm khi máy khách gửi một chứng chỉ có khả năng ký.</li>
+<li>Bản tin finished là bản tin đầu tiên dùng khoá mới. Nó đúng thì cả quá trình bắt tay không bị sửa.</li></ul></div>
+</main>
+<script src="chung.js"></script>
+<script src="trinh-tu.js"></script>
+<script>
+const CACH = {
+  rsa: { ten: 'RSA', chung: 'chứng chỉ X.509 có khoá công khai RSA', khoa: 'E(khoá công khai của máy chủ, pre_master_secret)', yKhoa: 'Máy khách tự tạo pre_master_secret rồi khoá bằng khoá công khai lấy từ chứng chỉ. Chỉ máy chủ thật có khoá riêng để mở.',
+    lo: 'chỉ thấy bản mã. Nhưng nếu sau này khoá riêng của máy chủ bị lộ, bản mã đã chép sẽ mở được.', ket: 'xác thực máy chủ nằm ở chỗ chỉ nó mở được pre_master_secret, nên không cần server_key_exchange.' },
+  fixed: { ten: 'Fixed DH', chung: 'chứng chỉ X.509 chứa sẵn tham số Diffie-Hellman', khoa: 'giá trị Diffie-Hellman của máy khách', yKhoa: 'Tham số của máy chủ đã có trong chứng chỉ nên máy khách tính được ngay bí mật chung.',
+    lo: 'thấy hai giá trị công khai nhưng không tính ngược ra bí mật.', ket: 'chứng chỉ kiêm luôn việc đưa tham số. Nhược điểm: tham số cố định nên cùng một cặp máy luôn ra cùng một bí mật.' },
+  eph: { ten: 'Ephemeral DH', chung: 'chứng chỉ X.509 có khoá công khai RSA hoặc DSS, chỉ dùng để kiểm tra chữ ký', ske: 'q ‖ α ‖ giá trị DH của máy chủ ‖ chữ ký trên hash(ClientHello.random ‖ ServerHello.random ‖ tham số)', ySke: 'Giá trị DH tạo mới cho lần này nên không có trong chứng chỉ, phải gửi riêng. Chữ ký chứng tỏ nó do máy chủ thật gửi. Hai số ngẫu nhiên trong chữ ký khiến gói cũ không dùng lại được.',
+    khoa: 'giá trị Diffie-Hellman của máy khách', yKhoa: 'Mỗi bên dùng số bí mật của mình và giá trị của bên kia để tính ra cùng một pre_master_secret.', lo: 'thấy hai giá trị công khai nhưng không tính ngược ra bí mật.', ket: 'an toàn nhất trong ba cách Diffie-Hellman: khoá mới mỗi lần, và có chữ ký để xác thực.' },
+  anon: { ten: 'Anonymous DH', ske: 'q ‖ α ‖ giá trị DH của máy chủ', ySke: 'Không có chữ ký, không có chứng chỉ. Máy khách không biết giá trị này do ai gửi.', khoa: 'giá trị Diffie-Hellman của máy khách', yKhoa: 'Vẫn tính ra bí mật chung, nhưng chung với ai thì không biết chắc.',
+    lo: 'nếu chỉ nghe thì không làm gì được. Nếu chen được vào giữa thì thay cả hai giá trị bằng của mình và đọc hết.', ket: 'không xác thực bên nào nên bị kẻ đứng giữa tấn công.' }
+};
+const state = { kx: 'eph', cl: 'khong' };
+function kichBan() {
+  const c = CACH[state.kx], xt = state.cl === 'co' && state.kx !== 'anon', ds = [];
+  const G = ['Giai đoạn 1. Thống nhất khả năng bảo mật', 'Giai đoạn 2. Máy chủ xác thực và trao đổi khoá', 'Giai đoạn 3. Máy khách xác thực và trao đổi khoá', 'Giai đoạn 4. Hoàn tất'];
+  const b = (gd, tu, nhan, nd, y, co, lo) => ds.push({ gd: G[gd - 1], tu, den: tu === 'C' ? 'S' : 'C', nhan, nd, y, co, lo });
+  b(1, 'C', 'client_hello', 'phiên bản cao nhất ‖ số ngẫu nhiên ‖ mã phiên ‖ các bộ mã ‖ các cách nén', 'Máy khách khai những gì mình dùng được, thứ ưu tiên đứng trước. Mã phiên bằng 0 là muốn phiên mới.', { C: ['ClientHello.random'], S: ['ClientHello.random'] }, 'đọc được hết, vì chưa có khoá nào.');
+  b(1, 'S', 'server_hello', 'phiên bản ‖ số ngẫu nhiên ‖ mã phiên ‖ một bộ mã ‖ một cách nén', `Máy chủ chọn một bộ mã trong danh sách, lần này trao đổi khoá bằng ${c.ten}. Phiên bản là bản thấp hơn giữa hai bên.`, { C: ['ServerHello.random'], S: ['ServerHello.random'] }, 'đọc được hết. Hai số ngẫu nhiên không cần giữ kín.');
+  if (c.chung) b(2, 'S', 'certificate', c.chung, 'Máy khách kiểm tra chuỗi chứng thực, thời hạn, danh sách thu hồi và tên trong chứng chỉ.', { C: ['khoá công khai của máy chủ'] }, 'đọc được, nhưng chứng chỉ vốn công khai.');
+  if (c.ske) b(2, 'S', 'server_key_exchange', c.ske, c.ySke, { C: ['giá trị DH của máy chủ'] }, 'thấy giá trị công khai.');
+  if (xt) b(2, 'S', 'certificate_request', 'loại chứng chỉ chấp nhận ‖ các CA chấp nhận', 'Máy chủ muốn biết máy khách là ai.');
+  b(2, 'S', 'server_hello_done', '(rỗng)', 'Báo đã nói xong, tới lượt máy khách. Luôn có.');
+  if (xt) b(3, 'C', 'certificate', state.kx === 'fixed' ? 'chứng chỉ X.509 của máy khách, chứa sẵn tham số Diffie-Hellman' : 'chứng chỉ X.509 của máy khách', 'Gửi vì được yêu cầu.', { S: ['khoá công khai của máy khách'] });
+  const rong = xt && state.kx === 'fixed';
+  b(3, 'C', 'client_key_exchange', rong ? '(rỗng)' : c.khoa, rong ? 'Tham số của máy khách đã nằm trong chứng chỉ vừa gửi, nên bản tin này rỗng. Vẫn phải gửi.' : c.yKhoa, { C: ['pre_master_secret', 'master_secret', 'sáu khoá'], S: ['pre_master_secret', 'master_secret', 'sáu khoá'] }, c.lo);
+  if (xt && !rong) b(3, 'C', 'certificate_verify', 'chữ ký trên mã băm của mọi bản tin trước đó và master_secret', 'Chứng chỉ ai cũng chép được. Ký được mới chứng tỏ có khoá riêng, tức là chủ thật.', { S: ['máy khách là thật'] });
+  b(4, 'C', 'change_cipher_spec', '1', 'Một byte, giá trị 1. Máy khách chép trạng thái ghi đang chờ thành hiện hành: từ đây gửi bằng khoá mới.');
+  b(4, 'C', 'finished', 'hash(mọi bản tin bắt tay ‖ master_secret ‖ client), đã mã hoá', 'Máy chủ tự tính lại rồi so. Khác nhau nghĩa là có người đã sửa bản tin giữa đường.', undefined, 'từ đây trở đi chỉ thấy bản mã.');
+  b(4, 'S', 'change_cipher_spec', '1', 'Máy chủ cũng chuyển chiều gửi của mình sang khoá mới.');
+  b(4, 'S', 'finished', 'hash(mọi bản tin bắt tay ‖ master_secret ‖ server), đã mã hoá', c.chung ? 'Máy khách kiểm tra. Đúng thì biết máy chủ tính ra cùng khoá.' : 'Máy khách kiểm tra. Đúng thì biết bên kia tính ra cùng khoá, nhưng vẫn không biết bên kia là ai.', c.chung ? { C: ['máy chủ là thật'] } : undefined);
+  return { cot: { C: 'Máy khách', S: 'Máy chủ' }, co: { S: c.chung ? ['khoá riêng của máy chủ'] : [], C: xt ? ['khoá riêng của máy khách'] : [] }, buoc: ds,
+    mo: `Cách trao đổi khoá: ${c.ten}.${state.cl === 'co' && !xt ? ' Máy chủ ẩn danh không được phép yêu cầu chứng chỉ của máy khách, nên lựa chọn này không có tác dụng.' : ''}`, ket: c.ket };
+}
+let nap;
+controls(state, [
+  { k: 'kx', label: 'Cách trao đổi khoá', options: Object.entries(CACH).map(([k, v]) => [k, v.ten]) },
+  { k: 'cl', label: 'Máy chủ yêu cầu chứng chỉ máy khách', options: [['khong', 'Không'], ['co', 'Có']] }
+], () => { nap ??= trinhTu(kichBan); nap(); });
+</script>
+</body>
+</html>

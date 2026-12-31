@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kerberos từng bước</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<h1>Kerberos từng bước</h1>
+<p class="sub">Đi từ hội thoại đơn giản nhất tới v5. Ở mỗi bước, để ý bản tin khoá bằng khoá nào và ai có khoá đó.</p>
+<div class="controls" id="controls"></div>
+<div id="trinh-tu"></div>
+<div class="panel note"><h2>Ghi nhớ</h2><ul>
+<li>Vé cho ai thì khoá bằng khoá dài hạn của người đó: vé cho TGS dùng K<sub>tgs</sub>, vé cho V dùng K<sub>v</sub>. Máy khách chỉ chuyển vé, không mở được.</li>
+<li>Khoá phiên luôn được giao thành hai bản: một bản cho máy khách, một bản nằm trong vé.</li>
+<li>Vé dùng nhiều lần, bộ xác thực dùng một lần.</li>
+<li>Tới v4, việc trộm được vé không còn tác dụng, vì không có khoá phiên thì không tạo được bộ xác thực.</li></ul></div>
+</main>
+<script src="chung.js"></script>
+<script src="trinh-tu.js"></script>
+<script>
+const COT = { C: 'Máy khách C', AS: 'AS', TGS: 'TGS', V: 'Máy chủ V' };
+const CO = { C: ['mật khẩu'], AS: ['K_c', 'K_tgs'], TGS: ['K_tgs', 'K_v'], V: ['K_v'] };
+const A = 'Giai đoạn a. Lấy vé cấp vé, một lần mỗi phiên đăng nhập', B = 'Giai đoạn b. Lấy vé dịch vụ, một lần mỗi loại dịch vụ', D = 'Giai đoạn c. Dùng dịch vụ, một lần mỗi phiên dịch vụ';
+const KICH_BAN = {
+  h1: { ten: 'Hội thoại 1: chỉ có AS', cot: { C: COT.C, AS: 'AS', V: COT.V }, co: { C: ['mật khẩu'], AS: ['mật khẩu của C', 'K_v'], V: ['K_v'] },
+    mo: 'Bản đơn giản nhất: AS kiểm tra mật khẩu rồi phát một tấm vé. Hãy tìm hai chỗ hỏng.',
+    buoc: [
+      { tu: 'C', den: 'AS', nhan: 'Gửi tên và mật khẩu', gd: 'Xin vé', nd: 'ID_c ‖ P_c ‖ ID_v', y: 'C nói mình là ai, mật khẩu là gì, muốn dùng máy chủ nào. AS so với cơ sở dữ liệu.', lo: 'lấy được ngay mật khẩu P_c vì nó để rõ, từ đó dùng được mọi dịch vụ của nạn nhân.' },
+      { tu: 'AS', den: 'C', nhan: 'Phát vé', gd: 'Xin vé', nd: 'Ticket = E(K_v, [ID_c ‖ AD_c ‖ ID_v])', y: 'Vé khoá bằng K_v, chỉ AS và V có, nên C cầm vé mà không đọc hay sửa được.', lo: 'chép được vé. Muốn dùng thì phải giả cả địa chỉ AD_c.', co: { C: ['Ticket'] } },
+      { tu: 'C', den: 'V', nhan: 'Trình vé', gd: 'Dùng dịch vụ', nd: 'ID_c ‖ Ticket', y: 'V mở vé bằng K_v, so tên và địa chỉ trong vé với kết nối hiện tại. Khớp thì cho dùng.', lo: 'lại chép được vé.', co: { V: ['tên của C'] } }],
+    ket: 'hỏng hai chỗ. Mật khẩu đi qua mạng ở dạng rõ, và mỗi dịch vụ mới phải nhập mật khẩu lại.' },
+  h2: { ten: 'Hội thoại 2: thêm TGS', cot: COT, co: CO,
+    mo: 'Thêm quầy cấp vé TGS để chỉ nhập mật khẩu một lần, và không gửi mật khẩu qua mạng nữa.',
+    buoc: [
+      { tu: 'C', den: 'AS', nhan: 'Xin vé cấp vé', gd: 'Một lần mỗi phiên đăng nhập', nd: 'ID_c ‖ ID_tgs', y: 'Chỉ gửi tên, không gửi mật khẩu.', lo: 'biết ai đang đăng nhập, không có gì để dùng lại.' },
+      { tu: 'AS', den: 'C', nhan: 'Vé cấp vé', gd: 'Một lần mỗi phiên đăng nhập', nd: 'E(K_c, Ticket_tgs)', y: 'K_c tính từ mật khẩu. C nhập mật khẩu tại chỗ, tính ra K_c rồi mở. Sai mật khẩu thì không mở được.', lo: 'chỉ thấy bản mã.', co: { C: ['K_c', 'Ticket_tgs'] } },
+      { tu: 'C', den: 'TGS', nhan: 'Xin vé dịch vụ', gd: 'Một lần mỗi loại dịch vụ', nd: 'ID_c ‖ ID_v ‖ Ticket_tgs', y: 'TGS mở vé bằng K_tgs, xem tên, địa chỉ và thời hạn. Không hỏi mật khẩu nữa.', lo: 'chép được Ticket_tgs. Giả địa chỉ của C là dùng được cho tới khi vé hết hạn.' },
+      { tu: 'TGS', den: 'C', nhan: 'Vé dịch vụ', gd: 'Một lần mỗi loại dịch vụ', nd: 'Ticket_v = E(K_v, [ID_c ‖ AD_c ‖ ID_v ‖ TS_2 ‖ Lifetime_2])', y: 'Vé cho V nên khoá bằng K_v.', lo: 'chép được Ticket_v.', co: { C: ['Ticket_v'] } },
+      { tu: 'C', den: 'V', nhan: 'Trình vé', gd: 'Một lần mỗi phiên dịch vụ', nd: 'ID_c ‖ Ticket_v', y: 'V mở vé rồi cho dùng dịch vụ. Nhưng C không có cách nào kiểm tra V là thật.', lo: 'phát lại đúng gói này từ địa chỉ giả là được phục vụ.', co: { V: ['tên của C'] } }],
+    ket: 'mật khẩu đã an toàn và chỉ nhập một lần. Còn hai chỗ hỏng: ai cầm vé cũng dùng được vé, và máy chủ không chứng minh mình là thật.' },
+  v4: { ten: 'Kerberos v4', cot: COT, co: CO,
+    mo: 'Thêm khoá phiên và bộ xác thực để chứng minh người cầm vé đúng là chủ vé, và để máy chủ chứng minh mình là thật.',
+    buoc: [
+      { tu: 'C', den: 'AS', nhan: 'Xin vé cấp vé', gd: A, nd: 'ID_c ‖ ID_tgs ‖ TS_1', y: 'TS_1 cho AS biết yêu cầu này là mới.', lo: 'không có gì để dùng.' },
+      { tu: 'AS', den: 'C', nhan: 'Khoá phiên và vé cấp vé', gd: A, nd: 'E(K_c, [K_(c,tgs) ‖ ID_tgs ‖ TS_2 ‖ Lifetime_2 ‖ Ticket_tgs])', y: 'AS tạo khoá phiên K_(c,tgs). C nhận một bản ở đây, TGS sẽ nhận một bản trong vé: Ticket_tgs = E(K_tgs, [K_(c,tgs) ‖ ID_c ‖ AD_c ‖ ID_tgs ‖ TS_2 ‖ Lifetime_2]).', lo: 'chỉ thấy bản mã. Có thể mang về thử từng mật khẩu, nên mật khẩu yếu vẫn nguy hiểm.', co: { C: ['K_c', 'K_(c,tgs)', 'Ticket_tgs'], AS: ['K_(c,tgs)'] } },
+      { tu: 'C', den: 'TGS', nhan: 'Vé và bộ xác thực', gd: B, nd: 'ID_v ‖ Ticket_tgs ‖ E(K_(c,tgs), [ID_c ‖ AD_c ‖ TS_3])', y: 'TGS mở vé bằng K_tgs để lấy K_(c,tgs), rồi dùng nó mở bộ xác thực. Tên và địa chỉ hai nơi khớp nhau, TS_3 còn mới thì tin.', lo: 'chép được vé và bộ xác thực, nhưng bộ xác thực hết hạn rất nhanh và không tự tạo được cái mới.', co: { TGS: ['K_(c,tgs)', 'tên của C'] } },
+      { tu: 'TGS', den: 'C', nhan: 'Khoá phiên mới và vé dịch vụ', gd: B, nd: 'E(K_(c,tgs), [K_(c,v) ‖ ID_v ‖ TS_4 ‖ Ticket_v])', y: 'Lặp lại mẹo ở bước 2. Ticket_v = E(K_v, [K_(c,v) ‖ ID_c ‖ AD_c ‖ ID_v ‖ TS_4 ‖ Lifetime_4]).', lo: 'chỉ thấy bản mã, không thử mật khẩu được vì K_(c,tgs) là khoá ngẫu nhiên.', co: { C: ['K_(c,v)', 'Ticket_v'], TGS: ['K_(c,v)'] } },
+      { tu: 'C', den: 'V', nhan: 'Vé và bộ xác thực mới', gd: D, nd: 'Ticket_v ‖ E(K_(c,v), [ID_c ‖ AD_c ‖ TS_5])', y: 'V làm y như TGS: mở vé lấy K_(c,v), mở bộ xác thực, so sánh. Từ đây C và V có chung khoá K_(c,v).', lo: 'như bước 3, phát lại muộn là bị từ chối.', co: { V: ['K_(c,v)', 'tên của C', 'TS_5'] } },
+      { tu: 'V', den: 'C', nhan: 'Chứng minh máy chủ thật', gd: D, nd: 'E(K_(c,v), [TS_5 + 1])', y: 'Muốn biết TS_5 phải có K_(c,v), muốn có K_(c,v) phải mở được vé bằng K_v. Chỉ V thật làm được.', lo: 'chỉ thấy bản mã.', co: { C: ['V là thật'] } }],
+    ket: 'hai bên đã xác thực lẫn nhau và có chung khoá phiên K_(c,v), mà mật khẩu chưa hề rời khỏi máy trạm.' },
+  lm: { ten: 'Liên miền: A sang B', cot: { C: 'Máy khách', AS: 'AS miền A', TA: 'TGS miền A', TB: 'TGS miền B', V: 'Máy chủ B' },
+    co: { C: ['mật khẩu'], AS: ['K_c', 'K_tgsA'], TA: ['K_tgsA', 'khoá chung A–B'], TB: ['khoá chung A–B', 'K_v'], V: ['K_v'] },
+    mo: 'Máy khách ở miền A muốn dùng máy chủ ở miền B. Miền B không biết người này, nhưng hai miền có chung một khoá.',
+    buoc: [
+      { tu: 'C', den: 'AS', nhan: 'Xin vé TGS nhà', gd: 'Trong miền A', nd: 'Xin vé cho TGS miền A', y: 'Giống hệt bước 1 của Kerberos thường.' },
+      { tu: 'AS', den: 'C', nhan: 'Vé TGS nhà', gd: 'Trong miền A', nd: 'Vé cho TGS miền A', y: 'Mở bằng khoá tính từ mật khẩu.', co: { C: ['K_c', 'vé TGS A'] } },
+      { tu: 'C', den: 'TA', nhan: 'Xin vé TGS miền B', gd: 'Trong miền A', nd: 'Xin vé cho TGS miền B', y: 'Với TGS miền A, TGS miền B chỉ là một máy chủ dịch vụ như bao máy khác.' },
+      { tu: 'TA', den: 'C', nhan: 'Vé TGS miền B', gd: 'Trong miền A', nd: 'Vé cho TGS miền B, khoá bằng khoá chung A–B', y: 'Đây là chỗ khoá chung của hai miền phát huy tác dụng.', co: { C: ['vé TGS B'] } },
+      { tu: 'C', den: 'TB', nhan: 'Xin vé máy chủ', gd: 'Sang miền B', nd: 'Xin vé cho máy chủ ở miền B', y: 'TGS miền B mở được vé bằng khoá chung nên biết chắc vé do miền A phát.', co: { TB: ['tên khách của miền A'] } },
+      { tu: 'TB', den: 'C', nhan: 'Vé máy chủ', gd: 'Sang miền B', nd: 'Vé cho máy chủ, khoá bằng K_v', y: 'Miền B tự quyết có cấp hay không.', co: { C: ['vé máy chủ B'] } },
+      { tu: 'C', den: 'V', nhan: 'Dùng dịch vụ', gd: 'Sang miền B', nd: 'Trình vé cho máy chủ ở miền B', y: 'Máy chủ mở vé bằng K_v như với khách trong miền.', co: { V: ['tên khách của miền A'] } }],
+    ket: 'so với một miền chỉ thêm một vòng hỏi TGS. Đổi lại, mỗi cặp miền phải có khoá chung: N miền cần N(N − 1)/2 khoá ở v4.' },
+  v5: { ten: 'Kerberos v5', cot: COT, co: CO,
+    mo: 'Cùng sáu bước như v4. Để ý vé đã ra khỏi phần mã hoá, và các trường mới: Realm, Times, Nonce, Options, Subkey.',
+    buoc: [
+      { tu: 'C', den: 'AS', nhan: 'Xin vé cấp vé', gd: A, nd: 'Options ‖ ID_c ‖ Realm_c ‖ ID_tgs ‖ Times ‖ Nonce_1', y: 'Options xin tính năng cho vé, ví dụ chuyển tiếp được. Nonce_1 là số ngẫu nhiên, chờ được trả lại.', lo: 'không có gì để dùng.', co: { C: ['Nonce_1'] } },
+      { tu: 'AS', den: 'C', nhan: 'Vé cấp vé, để ngoài', gd: A, nd: 'Realm_c ‖ ID_c ‖ Ticket_tgs ‖ E(K_c, [K_(c,tgs) ‖ Times ‖ Nonce_1 ‖ Realm_tgs ‖ ID_tgs])', y: 'Vé không bị mã hoá hai lần như v4. Thấy đúng Nonce_1 thì biết câu trả lời là mới. Ticket_tgs = E(K_tgs, [Flags ‖ K_(c,tgs) ‖ Realm_c ‖ ID_c ‖ AD_c ‖ Times]).', lo: 'chép được vé, nhưng vé vẫn là bản mã và thiếu khoá phiên thì vô dụng.', co: { C: ['K_c', 'K_(c,tgs)', 'Ticket_tgs'], AS: ['K_(c,tgs)'] } },
+      { tu: 'C', den: 'TGS', nhan: 'Vé và bộ xác thực', gd: B, nd: 'Options ‖ ID_v ‖ Times ‖ Nonce_2 ‖ Ticket_tgs ‖ E(K_(c,tgs), [ID_c ‖ Realm_c ‖ TS_1])', y: 'Cách kiểm tra giống v4.', lo: 'như v4.', co: { TGS: ['K_(c,tgs)', 'tên của C'], C: ['Nonce_2'] } },
+      { tu: 'TGS', den: 'C', nhan: 'Vé dịch vụ, để ngoài', gd: B, nd: 'Realm_c ‖ ID_c ‖ Ticket_v ‖ E(K_(c,tgs), [K_(c,v) ‖ Times ‖ Nonce_2 ‖ Realm_v ‖ ID_v])', y: 'Ticket_v = E(K_v, [Flags ‖ K_(c,v) ‖ Realm_c ‖ ID_c ‖ AD_c ‖ Times]).', lo: 'như bước 2.', co: { C: ['K_(c,v)', 'Ticket_v'], TGS: ['K_(c,v)'] } },
+      { tu: 'C', den: 'V', nhan: 'Vé và bộ xác thực mới', gd: D, nd: 'Options ‖ Ticket_v ‖ E(K_(c,v), [ID_c ‖ Realm_c ‖ TS_2 ‖ Subkey ‖ Seq#])', y: 'Subkey là khoá chỉ dùng cho lần kết nối này. Seq# là số thứ tự bắt đầu, để phát hiện gói phát lại.', lo: 'như v4.', co: { V: ['K_(c,v)', 'tên của C', 'Subkey'], C: ['Subkey'] } },
+      { tu: 'V', den: 'C', nhan: 'Chứng minh máy chủ thật', gd: D, nd: 'E(K_(c,v), [TS_2 ‖ Subkey ‖ Seq#])', y: 'Trả lại TS_2 là đủ, vì bản tin này có dạng khác hẳn bộ xác thực nên không thể là gói cũ dội lại.', lo: 'chỉ thấy bản mã.', co: { C: ['V là thật'] } }],
+    ket: 'giữ nguyên sáu bước của v4, sửa bốn nhược điểm kỹ thuật: mã hoá hai lần, PCBC, khoá phiên dùng chung và dò mật khẩu.' }
+};
+const state = { kb: 'v4' };
+let nap;
+controls(state, [{ k: 'kb', label: 'Kịch bản', options: Object.entries(KICH_BAN).map(([k, v]) => [k, v.ten]) }], () => { nap ??= trinhTu(() => KICH_BAN[state.kb]); nap(); });
+</script>
+</body>
+</html>
