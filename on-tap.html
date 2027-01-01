@@ -13,7 +13,7 @@ sup, sub { line-height: 0; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 legend { padding: 0; }
 textarea { display: block; width: 100%; min-height: 160px; resize: vertical; font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--axis); border-radius: 6px; padding: 10px 12px; }
-input[type=password], input[type=url] { font: inherit; font-size: 15px; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 6px 10px; min-height: 38px; }
+input[type=url] { font: inherit; font-size: 15px; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 6px 10px; min-height: 38px; }
 input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--c1); }
 .chinh { background: var(--ink); color: var(--page); border-color: var(--ink); font-weight: 600; }
 button:disabled { opacity: .5; cursor: default; }
@@ -104,7 +104,7 @@ button:disabled { opacity: .5; cursor: default; }
   <summary><b>Chấm tự luận bằng AI</b> <span class="sub" id="aiTT"></span></summary>
   <div class="o">
     <div><label for="dv">Dịch vụ</label><select id="dv"></select></div>
-    <div><label for="khoa">Khoá API</label><input type="password" id="khoa" autocomplete="off" spellcheck="false"></div>
+    <div><label for="khoa">Khoá API</label><input type="text" id="khoa" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
     <div><label for="model">Model</label><input type="text" id="model" list="goiY" autocomplete="off" spellcheck="false"><datalist id="goiY"></datalist></div>
     <div id="oUrl"><label for="url">Địa chỉ API</label><input type="url" id="url" autocomplete="off" spellcheck="false"></div>
   </div>
