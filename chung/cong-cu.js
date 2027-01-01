@@ -78,7 +78,11 @@ function tachTu(s) {
   while (i < s.length) {
     if (khop(/\s+/y)) continue;
     // 10 000 viết cách hàng nghìn vẫn là một số; phẩy và chấm đều là dấu thập phân
-    if (khop(/(?:\d{1,3}(?:\s\d{3})+(?!\d)|\d+)(?:[.,]\d+)?(?:e[+-]?\d+)?|[.,]\d+(?:e[+-]?\d+)?/iy)) ds.push({ so: +m[0].replace(/\s/g, '').replace(',', '.') });
+    if (khop(/(?:\d{1,3}(?:\s\d{3})+(?!\d)|\d+)(?:[.,]\d+)?(?:e[+-]?\d+)?|[.,]\d+(?:e[+-]?\d+)?/iy)) {
+      const so = m[0].replace(/\s/g, '');
+      ds.push({ so: +so.replace(',', '.'), ...(/^\d+$/.test(so) && { nguyen: BigInt(so) }) });
+    }
+    else if (khop(/mod/iy)) ds.push({ dau: 'mod' });
     else if (khop(/\{([A-FMxy])\}/y)) ds.push({ hang: m[1], bien: true });   // biến nhớ
     else if (khop(/⟦(\d+)\.(\d+)⟧/y)) ds.push({ dau: '▶', doi: DOI[m[1]][1][m[2]] });
     else if (khop(/n([CP])r/y)) ds.push({ dau: m[1] });
@@ -93,6 +97,75 @@ function tachTu(s) {
     else throw loi(`Không hiểu “${s.slice(i).match(/^[\p{L}\d]+|^./u)[0]}”`);
   }
   return ds;
+}
+
+/* Phép mod. Số mũ lớn thì 5^200 tràn số thực, nên phần trước mod được tính lại từ đầu bằng số nguyên BigInt, rút gọn theo n sau từng phép.
+   Trả về hàm muc(s, e, n): giá trị các từ tk[s…e) theo mod n, n = null là giữ nguyên số. Gặp phép không thuộc số nguyên (chia, log…) thì ném KHONG. */
+const KHONG = Symbol('không tính được bằng số nguyên');
+function soNguyen(tk, ans, bien) {
+  const gon = (v, n) => n ? (v % n + n) % n : v;
+  const nghichDao = (v, n) => {
+    let [a, b, x, y] = [gon(v, n), n, 1n, 0n];
+    while (b) { const q = a / b; [a, b, x, y] = [b, a - q * b, y, x - q * y]; }
+    if (a !== 1n) throw loiToan(`${gon(v, n)} không có nghịch đảo theo mod ${n} vì hai số có ước chung ${a}`);
+    return gon(x, n);
+  };
+  const mu = (v, m, n) => {
+    if (!n) {
+      if (m < 0n) throw KHONG;
+      if (BigInt(v.toString(2).length) * m > 20000n) throw loiToan('Số quá lớn');
+      return v ** m;
+    }
+    if (m < 0n) { v = nghichDao(v, n); m = -m; }
+    let r = 1n % n;
+    for (v = gon(v, n); m; m >>= 1n) { if (m & 1n) r = r * v % n; v = v * v % n; }
+    return r;
+  };
+  function muc(s, e, n) {
+    let k = -1, sau = 0;
+    for (let j = s; j < e; j++) { const d = tk[j].dau; if (d === '(') sau++; else if (d === ')') sau--; else if (d === 'mod' && !sau) k = j; }
+    if (k < 0) return doc(s, e, n);
+    const m = muc(k + 1, e, null);
+    if (m <= 0n) throw loiToan('Số sau mod phải là số nguyên dương');
+    return gon(muc(s, k, m), n);
+  }
+  function doc(i, e, n0) {
+    const la = d => i < e && tk[i].dau === d, an = d => la(d) && !!++i;
+    function trongNgoac(n) {
+      let c = i, sau = 0;
+      for (; c < e; c++) if (tk[c].dau === '(') sau++; else if (tk[c].dau === ')' && !--sau) break;
+      const v = muc(i + 1, c, n);
+      i = c + 1;
+      return v;
+    }
+    function so(n) {
+      if (la('(')) return trongNgoac(n);
+      const t = tk[i++], v = t.nguyen ?? t.so ?? (t.bien ? bien[t.hang] ?? 0 : t.hang === 'ans' ? ans : NaN);
+      if (typeof v === 'number' && !Number.isSafeInteger(v)) throw KHONG;
+      return gon(BigInt(v), n);
+    }
+    function hau(n) {
+      const dau = i;
+      let v = so(n);
+      if (la('!')) {   // giai thừa cần số thật, không phải số đã rút gọn theo n
+        i = dau; v = so(null); i++;
+        if (v > 100000n || (!n && v > 1000n)) throw loiToan('Giai thừa quá lớn');
+        let r = gon(1n, n);
+        for (let k = 2n; k <= v; k++) r = gon(r * k, n);
+        v = r;
+      }
+      while (an('↑')) { if (!la('(')) throw KHONG; v = mu(v, trongNgoac(null), n); }
+      return v;
+    }
+    const ngoi = n => an('-') ? gon(-ngoi(n), n) : an('+') ? ngoi(n) : luyThua(n);
+    const luyThua = n => { const v = hau(n); return an('^') ? mu(v, ngoi(null), n) : v; };
+    const tich = n => { let v = ngoi(n); while (an('*') || (i < e && (!tk[i].dau || la('(')))) v = gon(v * ngoi(n), n); return v; };
+    let v = tich(n0);
+    for (;;) { if (an('+')) v = gon(v + tich(n0), n0); else if (an('-')) v = gon(v - tich(n0), n0); else break; }
+    if (i < e) throw KHONG;
+    return v;
+  }
+  return muc;
 }
 
 function tinh(bieuThuc, ans, theoDo, bien = {}) {
@@ -112,7 +185,7 @@ function tinh(bieuThuc, ans, theoDo, bien = {}) {
   const mu = (v, m) => {
     if (!v && m < 0) throw loiToan('Không chia được cho 0');
     const r = v ** m;
-    if (isNaN(r)) throw loiToan('Số âm không có luỹ thừa lẻ như vậy');
+    if (isNaN(r) && !isNaN(v)) throw loiToan('Số âm không có luỹ thừa lẻ như vậy');
     return r;
   };
   const canBac = (n, x) => {
@@ -131,6 +204,33 @@ function tinh(bieuThuc, ans, theoDo, bien = {}) {
   };
   const dongNgoac = () => { if (i < tk.length && !an(')')) throw loi('Thiếu dấu )'); };   // thiếu ngoặc đóng ở cuối thì tự đóng
 
+  // a mod n đứng sau mọi phép khác như cách viết trong sách: M^e mod n, (a + b) mod n viết không cần ngoặc
+  function muc() {
+    const s = i;
+    let v = tong();
+    while (la('mod')) {
+      const k = i++, m = tich(true);
+      if (la('+') || la('-')) throw loi('Đặt ngoặc cho rõ: (5 mod 3) + 1 hoặc 5 mod (3 + 1)');
+      v = layDu(s, k, v, m);
+    }
+    return v;
+  }
+  function layDu(s, k, v, m) {
+    const tinhNguyen = soNguyen(tk, ans, bien);
+    const lay = (a, b, n, thay) => {
+      try { return tinhNguyen(a, b, n); }
+      catch (e) {
+        if (e !== KHONG) throw e;
+        if (!Number.isInteger(thay) || Math.abs(thay) > 1e12) throw loiToan('mod chỉ dùng với số nguyên. Chia cho 3 thì viết thành × 3^(−1)');
+        return BigInt(thay);
+      }
+    };
+    const n = lay(k + 1, i, null, m);
+    if (n <= 0n) throw loiToan('Số sau mod phải là số nguyên dương');
+    if (n > 10n ** 10n) throw loiToan('Số sau mod lớn nhất là 10^10, lớn hơn thì màn hình không hiện đủ chữ số');
+    const r = lay(s, k, n, v) % n;
+    return Number(r < 0n ? r + n : r);
+  }
   function tong() {
     let v = tich();
     for (;;) { if (an('+')) v += tich(true); else if (an('-')) v -= tich(true); else return v; }
@@ -182,7 +282,7 @@ function tinh(bieuThuc, ans, theoDo, bien = {}) {
     let v = goc1();
     for (;;) {
       if (an('%')) { v /= 100; continue; }
-      if (an('↑')) { an('('); v = mu(v, tong()); dongNgoac(); continue; }   // số mũ viết trên cao, tính ngay cho số đứng trước
+      if (an('↑')) { an('('); v = mu(v, muc()); dongNgoac(); continue; }   // số mũ viết trên cao, tính ngay cho số đứng trước
       if (!an('!')) return v;
       if (v < 0 || !Number.isInteger(v)) throw loiToan('Giai thừa chỉ nhận số nguyên không âm');
       let r = 1;
@@ -195,17 +295,17 @@ function tinh(bieuThuc, ans, theoDo, bien = {}) {
     if (!t) throw loi('Biểu thức chưa đủ', true);
     if (t.so !== undefined) return t.so;
     if (t.hang) return { π: Math.PI, e: Math.E, ans }[t.hang] ?? bien[t.hang] ?? 0;
-    if (t.dau === '(') { const v = tong(); dongNgoac(); return v; }
+    if (t.dau === '(') { const v = muc(); dongNgoac(); return v; }
     if (!t.ham) { i--; throw loi(i ? `Thừa hoặc đặt sai dấu “${t.dau}”` : `Biểu thức không bắt đầu bằng “${t.dau}” được`, true); }
     if (!an('(')) return F[t.ham](motNgoi(), t.coSo);
-    const x = tong();
+    const x = muc();
     let coSo = t.coSo;
     if (t.ham === 'log' && coSo === undefined && an(';')) coSo = tong();
     if (t.ham === 'canbac' && an(';')) coSo = tong();
     dongNgoac();
     return F[t.ham](x, coSo);
   }
-  const v = tong();
+  const v = muc();
   if (i < tk.length) throw loi(la(';') ? 'Dấu ; chỉ dùng trong log(x; cơ số)' : la(')') ? 'Thừa dấu )' : 'Biểu thức sai');
   if (!isFinite(v)) throw loiToan('Kết quả quá lớn');
   return v;
@@ -215,6 +315,7 @@ function tinh(bieuThuc, ans, theoDo, bien = {}) {
    nên không phụ thuộc giá trị đầu nhiều như cách Newton. Trả về { v, lr, khac }: nghiệm, hiệu hai vế, vài nghiệm khác. */
 function giaiPT(trai, phai, an, x0, bien, ans, theoDo) {
   const tk = [trai, phai].map(tachTu);
+  if (tk.flat().some(t => t.dau === 'mod')) throw loi('Chưa giải được phương trình có mod. Dùng CALC để thử từng giá trị');
   const f = x => {
     try { const [t, p] = tk.map(k => tinh(k, ans, theoDo, { ...bien, [an]: x })); return { x, y: t - p, co: Math.abs(t) + Math.abs(p) }; }
     catch (e) { if (!e.toan) throw e; return { x, y: NaN }; }
@@ -286,10 +387,10 @@ const PHIM = [
   ['ham', ')', '', 'đóng ngoặc', ')', '', 'x'], ['ham', 'S⇔D', '', 'đổi phân số và số thập phân', ':sd', '', 'y'], ['ham', 'M+', 'M−', 'cộng vào bộ nhớ M', ':cong', ':tru', 'M'],
   ['so', '7', '', '', '7'], ['so', '8', 'CONV', '', '8', ':conv'], ['so', '9', '', '', '9'], ['so', 'DEL', '', 'xoá một ký tự', ':del'], ['so', 'AC', 'OFF', 'xoá hết', ':ac', ':off'],
   ['so', '4', '', '', '4'], ['so', '5', '', '', '5'], ['so', '6', '', '', '6'], ['so', '×', 'nPr', 'nhân', '×', 'nPr'], ['so', '÷', 'nCr', 'chia', '÷', 'nCr'],
-  ['so', '1', '', '', '1'], ['so', '2', '', '', '2'], ['so', '3', '', '', '3'], ['so', '+', '', 'cộng', '+'], ['so', '−', '', 'trừ', '−'],
+  ['so', '1', '', '', '1'], ['so', '2', '', '', '2'], ['so', '3', '', '', '3'], ['so', '+', 'mod', 'cộng', '+', 'mod'], ['so', '−', '', 'trừ', '−'],
   ['so', '0', '', '', '0'], ['so', ',', '', 'dấu phẩy thập phân', ','], ['so', '×10<sup>x</sup>', 'π', 'nhân 10 mũ', '⏨', 'π', 'e'], ['so', 'Ans', '%', 'kết quả trước', 'Ans', '%'], ['so', '=', '≈', 'bằng', ':bang', ':xapXi']
 ];
-const TEN_VANG = { ':solve': 'giải phương trình tìm ẩn', ':conv': 'đổi đơn vị', ':can3': 'căn bậc ba', '³': 'lập phương', ':canN': 'căn bậc n', ':muoi': '10 mũ', ':emu': 'e mũ', 'log(': 'log cơ số 10', '!': 'giai thừa', 'arcsin(': 'arcsin', 'arccos(': 'arccos', 'arctan(': 'arctan', ':nho': 'xem các biến nhớ', ':engTrai': 'ENG chiều ngược', ':abs': 'giá trị tuyệt đối', ':tru': 'trừ khỏi bộ nhớ M', ':off': 'tắt', nPr: 'chỉnh hợp', nCr: 'tổ hợp', π: 'pi', '%': 'phần trăm', ':xapXi': 'ra số thập phân', ':menu': 'cài đặt' };
+const TEN_VANG = { 'mod': 'chia lấy dư', ':solve': 'giải phương trình tìm ẩn', ':conv': 'đổi đơn vị', ':can3': 'căn bậc ba', '³': 'lập phương', ':canN': 'căn bậc n', ':muoi': '10 mũ', ':emu': 'e mũ', 'log(': 'log cơ số 10', '!': 'giai thừa', 'arcsin(': 'arcsin', 'arccos(': 'arccos', 'arctan(': 'arctan', ':nho': 'xem các biến nhớ', ':engTrai': 'ENG chiều ngược', ':abs': 'giá trị tuyệt đối', ':tru': 'trừ khỏi bộ nhớ M', ':off': 'tắt', nPr: 'chỉnh hợp', nCr: 'tổ hợp', π: 'pi', '%': 'phần trăm', ':xapXi': 'ra số thập phân', ':menu': 'cài đặt' };
 const cacPhim = khoi => PHIM.map(([k, nhan, vang, ten, viec, viecV, chu], i) => {
   if (k !== khoi) return '';
   const moTa = [ten || nhan, viecV && `SHIFT: ${TEN_VANG[viecV]}`, chu && `ALPHA: ${chu}`].filter(Boolean).join('. ');
@@ -314,12 +415,13 @@ const MAY_TINH = () => `
       <li>Ra khỏi phân số, căn hay số mũ: bấm ▶. Trong phân số, ▲▼ đổi giữa tử và mẫu.</li>
       <li><b>Tìm ẩn:</b> gõ phương trình, ẩn là phím <i>x</i>, dấu = bằng ALPHA CALC. Ví dụ 20log(<i>x</i>) = 80. Bấm = để giải luôn, hoặc SHIFT CALC (SOLVE) để nhập giá trị đầu.</li>
       <li><b>CALC:</b> gõ công thức có A, B, <i>x</i>… rồi bấm CALC để nhập số cho từng biến.</li>
+      <li><b>Chia lấy dư:</b> SHIFT + (mod). 5<sup>4</sup> mod 23 = 4, số mũ lớn vẫn đúng. Nghịch đảo: 7<sup>−1</sup> mod 160 = 23. Cả phần trước mod được tính trước: 5 + 10 mod 7 là 15 mod 7.</li>
       <li><b>Đổi đơn vị:</b> gõ số, SHIFT 8 (CONV), chọn nhóm rồi chọn đơn vị. Nhóm 1 có dBm, W, dB và bước sóng.</li>
       <li>Kết quả là phân số: bấm S⇔D để đổi sang số thập phân. Muốn luôn ra số thập phân: MENU rồi 4.</li>
       <li>ENG đổi sang số mũ bội của 3: 2 400 000 000 thành 2,4 × 10<sup>9</sup>.</li>
       <li>STO rồi phím có chữ đỏ để lưu kết quả vào A, B, C… Lấy ra bằng ALPHA rồi phím đó.</li>
       <li>▲ sau khi tính: xem lại các phép trước. ◀ để sửa biểu thức vừa tính.</li>
-      <li>Gõ bàn phím được: log(8; 2), 2,4E9, x là ẩn, * là nhân, ^ là số mũ, Enter là bằng, Delete là AC, Esc để đóng.</li></ul></details>`;
+      <li>Gõ bàn phím được: log(8; 2), 2,4E9, 5^4 mod 23, x là ẩn, * là nhân, ^ là số mũ, Enter là bằng, Delete là AC, Esc để đóng.</li></ul></details>`;
 const hop = (id, ten, ruot) => `<dialog class="pop" id="${id}" aria-labelledby="${id}-ten"><div class="pop-dau"><h2 id="${id}-ten">${ten}</h2><button type="button" data-dong aria-label="Đóng">✕</button></div>${ruot}</dialog>`;
 const giai = s => s.replace(/\$([^$]+)\$/g, (_, t) => tex(t));
 
@@ -448,7 +550,7 @@ function thanhChu(h) {
 }
 
 /* Vẽ */
-const NHAN = { '⏨': '<small>×10</small>', '⁻': '-', '⁻¹': '<sup>−1</sup>', '²': '<sup>2</sup>', '³': '<sup>3</sup>', 'nPr': '<b>P</b>', 'nCr': '<b>C</b>', 'arcsin(': 'sin<sup>−1</sup>(', 'arccos(': 'cos<sup>−1</sup>(', 'arctan(': 'tan<sup>−1</sup>(' };
+const NHAN = { '⏨': '<small>×10</small>', '⁻': '-', '⁻¹': '<sup>−1</sup>', '²': '<sup>2</sup>', '³': '<sup>3</sup>', 'mod': '<small class="dv">mod</small>', 'nPr': '<b>P</b>', 'nCr': '<b>C</b>', 'arcsin(': 'sin<sup>−1</sup>(', 'arccos(': 'cos<sup>−1</sup>(', 'arctan(': 'tan<sup>−1</sup>(' };
 const veChu = m => NHAN[m] ?? (m[0] === '⟦' ? `<small class="dv">${DOI[m[1]][1][m.slice(3, -1)].ten}</small>` : /^\{.\}$/.test(m) ? `<i>${m[1]}</i>` : m.replace(/[&<]/g, c => ({ '&': '&amp;', '<': '&lt;' })[c]));
 const CAN = '<svg viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12 L3 10 L6 19 L10 .8" vector-effect="non-scaling-stroke"/></svg>';
 const khung = (k, o) => ({
@@ -530,8 +632,14 @@ function them(m, o) {
 // Vừa ra kết quả: bấm phép tính thì tính tiếp từ Ans, bấm phím khác thì sang phép mới
 function chuanBi(noiTiep) { if (xong) moi(noiTiep ? ['Ans'] : []); sai = null; }
 function chen(m) {
-  chuanBi(['+', '−', '×', '÷', '⏨', 'nPr', 'nCr', '^', '*', '/', '-', '='].includes(m) || m[0] === '⟦' || laHau(m));
+  chuanBi(['+', '−', '×', '÷', '⏨', 'nPr', 'nCr', 'mod', 'm', '^', '*', '/', '-', '='].includes(m) || m[0] === '⟦' || laHau(m));
+  if (m === 'mod' || m === 'm') raKhoiMu();
   them(m);
+}
+// 5^4 rồi bấm mod ngay: mod là của cả luỹ thừa, không phải của số mũ. Muốn mod trong số mũ thì mở ngoặc trước
+function raKhoiMu() {
+  const ho = h => h.reduce((n, m) => n + (m === ')' ? -1 : /\($/.test(m) ? 1 : 0), 0) > 0;
+  for (let c; tro.i && tro.i === tro.h.length && !ho(tro.h) && (c = chaCua(tro.h))?.m.k === 'mu';) tro = { h: c.h, i: c.i + 1 };
 }
 // Phần đứng ngay trước con trỏ, để phím phân số lấy làm tử số
 function layTruoc() {
