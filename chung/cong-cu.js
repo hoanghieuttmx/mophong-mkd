@@ -1,5 +1,5 @@
 // Các popup dùng chung cho mọi trang: lý thuyết, công thức và máy tính. chung.js nạp tệp này và tạo các nút mở.
-// Nội dung nằm ở ly-thuyet.js và cong-thuc.js của môn đang mở. Môn có MON.mayTinh thì mới có máy tính.
+// Nội dung nằm ở ly-thuyet.js và cong-thuc.js của môn đang mở. Máy tính dùng chung cho mọi môn.
 (() => {
 // Đổi LaTeX rút gọn sang MathML. Hiểu: \frac \sqrt \sum \int \left \right \bar \hat \vec, tên hàm (\log…), ^ _ { } và "chữ thường".
 function tex(s, khoi) {
@@ -369,10 +369,10 @@ const tiep = ch => { const goi = MON.goi.toLowerCase(); return `<p class="tiep">
 
 document.body.insertAdjacentHTML('beforeend',
   hopChuong('cc-lt', 'Lý thuyết', MON.tim[0], ch => lyThuyet(ch) + tiep(ch))
-  + hopChuong('cc-ct', MON.mayTinh ? 'Tổng hợp công thức' : 'Công thức và bản tin', MON.tim[1], cacCongThuc)
-  + (MON.mayTinh ? hop('cc-mt', 'Máy tính <small>bố cục fx-580VN X</small>', MAY_TINH()) : ''));
+  + hopChuong('cc-ct', MON.baiTinh ? 'Tổng hợp công thức' : 'Công thức và bản tin', MON.tim[1], cacCongThuc)
+  + hop('cc-mt', 'Máy tính <small>bố cục fx-580VN X</small>', MAY_TINH()));
 
-const lt = $('cc-lt'), ct = $('cc-ct'), mt = $('cc-mt'), POP = [lt, ct, mt].filter(Boolean);
+const lt = $('cc-lt'), ct = $('cc-ct'), mt = $('cc-mt'), POP = [lt, ct, mt];
 const nut = d => document.querySelector(`[data-mo="${d.id}"]`);
 const dong = d => { if (d.open) { d.close(); nut(d).setAttribute('aria-expanded', 'false'); } };
 function mo(d) {

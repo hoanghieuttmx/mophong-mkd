@@ -49,7 +49,7 @@ addEventListener('load', () => {
   $('bai-hoc').innerHTML = `<h1>${goiCh} ${ten(CH)}</h1>`
     + (mp.length ? `<div class="ds-mp">${mp.map(p => `<a href="${lkMP(p.f)}"><b>Mô phỏng: <span class="lien">${hd(p.t)}</span></b><span class="sub">${p.q}</span></a>`).join('')}</div>` : '')
     + CONG_CU.lyThuyet(CH, 'h2')
-    + (ct ? `<h2>${MON.mayTinh ? 'Công thức' : 'Công thức và bản tin'}</h2>${ct}` : '')
+    + (ct ? `<h2>${MON.baiTinh ? 'Công thức' : 'Công thức và bản tin'}</h2>${ct}` : '')
     + (tk.length ? `<h2>Từ khoá Anh – Việt</h2><div class="bang-lt"><table>${tk.map(t => `<tr><td lang="en"><b>${dep(t.en)}</b></td><td>${dep(t.vi)}</td></tr>`).join('')}</table></div>` : '')
     + `<a class="sang" href="${lk('on-tap.html', CH)}">Làm câu hỏi ${goich} ${CH}</a><div class="cuoi">${ke(CH - 1, t => '← ' + t)}${ke(CH + 1, t => t + ' →')}</div>`;
   const muc = [...document.querySelectorAll('#bai-hoc h2')];

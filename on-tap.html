@@ -123,7 +123,7 @@ button:disabled { opacity: .5; cursor: default; }
 <script>
 const theoId = Object.fromEntries(CAU.map(c => [c.id, c]));
 const laTL = c => !!c.y, goiCh = MON.goi, goich = goiCh.toLowerCase(); // "Chương" hoặc "Phần"
-$('coTinh').hidden = !MON.mayTinh;
+$('coTinh').hidden = !MON.baiTinh;
 
 /* ---------- Khoá AI ---------- */
 let ai = { dv: 'gemini', rieng: {}, ...(doc(sessionStorage, 'mkd-ai') || doc(localStorage, 'mkd-ai')) };

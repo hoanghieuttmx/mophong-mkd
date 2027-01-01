@@ -5,12 +5,13 @@
    cau-hoi.js, goi-y.js, the-nho.js, ly-thuyet.js, cong-thuc.js. Thêm môn mới: tạo thư mục như vậy, thêm một mục vào CAC_MON và một thẻ ở index.html gốc.
    hoc.html, on-tap.html và the-nho.html dùng chung cho mọi môn, chọn môn bằng ?mon=…; không ghi thì là mkd.
    goi: tên gọi một chương. tim: ví dụ trong ô tìm của popup. tuDai: trong công thức, từ hai chữ cái trở lên là một tên.
+   baiTinh: môn có công thức tính toán và trang bài tính số (mkd/bai-tinh.html). Máy tính thì môn nào cũng có.
    songNgu: có bản tiếng Anh song song, khi đó du-lieu/ có thêm tu-khoa.js và các tệp …-en.js. Trong tệp này và ở các trang
    mô phỏng, chữ hai thứ tiếng viết liền nhau: 'tiếng Việt @@ tiếng Anh'.
    Mã môn là phần đầu của khoá localStorage, đổi mã là mất tiến độ của người đang học. */
 const CAC_MON = {
   mkd: {
-    ten: 'Mạng không dây', goi: 'Chương', mayTinh: true, tim: ['trạm ẩn, chuyển giao', 'Shannon, suy hao'],
+    ten: 'Mạng không dây', goi: 'Chương', baiTinh: true, tim: ['trạm ẩn, chuyển giao', 'Shannon, suy hao'],
     chuong: ['Có dây và không dây', 'Sóng vô tuyến', 'Điều chế và I/Q', 'Ăng-ten và dB', 'Suy hao đường truyền', 'Đa đường và fading',
       'FEC, phân tập, MIMO', 'OFDM', 'Trải phổ và CDMA', 'Tầng liên kết và WiFi', 'Mạng tế bào', 'Từ 2G đến 5G']
   },
@@ -139,7 +140,7 @@ if ($('ds-chuong')) $('ds-chuong').innerHTML = MON.chuong.map((t, i) => `<li><a 
 if (TRANG !== 'index.html') (() => {
   const i = MO_PHONG.findIndex(laTrangNay), nha = TRANG === `${MA_MON}/index.html`, ch = i >= 0 ? soChuong(MO_PHONG[i]) : +new URLSearchParams(location.search).get('c');
   const hoc = i >= 0 || TRANG === 'hoc.html', goi = MON.goi.toLowerCase();
-  const nut = [['cc-lt', 'Lý thuyết'], ['cc-ct', 'Công thức'], ...(MON.mayTinh ? [['cc-mt', 'Máy tính']] : [])];
+  const nut = [['cc-lt', 'Lý thuyết'], ['cc-ct', 'Công thức'], ['cc-mt', 'Máy tính']];
   const phan = (f, chu, dang) => `<a href="${lk(f, CHUONG[ch] && ch)}"${dang ? ' aria-current="true"' : ''}>${chu}</a>`;
   document.body.insertAdjacentHTML('afterbegin', `<nav class="top"><div><a href="${GOC}${nha ? '' : MA_MON + '/'}index.html">← ${nha ? 'Chọn môn' : MON.ten}</a>${nha ? ''
     : `<span class="phan">${phan('hoc.html', 'Học<span> kiến thức</span>', hoc)}${phan('on-tap.html', '<span>Ôn tập </span>làm bài', !hoc)}</span>`}<span class="mo">${MON.songNgu
