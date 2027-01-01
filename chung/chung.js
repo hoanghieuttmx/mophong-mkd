@@ -1,21 +1,21 @@
 // Dùng chung cho mọi trang: các môn, danh sách mô phỏng, điều hướng, hàm vẽ và ô điều khiển.
 
 /* ---------- Các môn ----------
-   Thêm môn mới: thêm một mục vào CAC_MON, tạo trang chủ (nha) và thư mục dữ liệu (thuMuc) có đủ
-   cau-hoi.js, goi-y.js, the-nho.js, ly-thuyet.js, cong-thuc.js.
+   Mỗi môn một thư mục cùng tên với mã môn: index.html là trang chủ, mo-phong/ chứa các mô phỏng, du-lieu/ chứa
+   cau-hoi.js, goi-y.js, the-nho.js, ly-thuyet.js, cong-thuc.js. Thêm môn mới: tạo thư mục như vậy, thêm một mục vào CAC_MON và một thẻ ở index.html gốc.
    hoc.html, on-tap.html và the-nho.html dùng chung cho mọi môn, chọn môn bằng ?mon=…; không ghi thì là mkd.
    goi: tên gọi một chương. tim: ví dụ trong ô tìm của popup. tuDai: trong công thức, từ hai chữ cái trở lên là một tên.
-   songNgu: có bản tiếng Anh song song, khi đó thư mục dữ liệu có thêm tu-khoa.js và các tệp …-en.js. Trong tệp này và ở các trang
+   songNgu: có bản tiếng Anh song song, khi đó du-lieu/ có thêm tu-khoa.js và các tệp …-en.js. Trong tệp này và ở các trang
    mô phỏng, chữ hai thứ tiếng viết liền nhau: 'tiếng Việt @@ tiếng Anh'.
    Mã môn là phần đầu của khoá localStorage, đổi mã là mất tiến độ của người đang học. */
 const CAC_MON = {
   mkd: {
-    ten: 'Mạng không dây', nha: 'mang-khong-day.html', thuMuc: '', goi: 'Chương', mayTinh: true, tim: ['trạm ẩn, chuyển giao', 'Shannon, suy hao'],
+    ten: 'Mạng không dây', goi: 'Chương', mayTinh: true, tim: ['trạm ẩn, chuyển giao', 'Shannon, suy hao'],
     chuong: ['Có dây và không dây', 'Sóng vô tuyến', 'Điều chế và I/Q', 'Ăng-ten và dB', 'Suy hao đường truyền', 'Đa đường và fading',
       'FEC, phân tập, MIMO', 'OFDM', 'Trải phổ và CDMA', 'Tầng liên kết và WiFi', 'Mạng tế bào', 'Từ 2G đến 5G']
   },
   attt: {
-    ten: 'An toàn an ninh mạng', nha: 'an-toan-mang.html', thuMuc: 'attt/', goi: 'Phần', tuDai: true, songNgu: true, tim: ['bộ xác thực, phiên', 'vé, key_block'],
+    ten: 'An toàn an ninh mạng', goi: 'Phần', tuDai: true, songNgu: true, tim: ['bộ xác thực, phiên', 'vé, key_block'],
     viDu: 'Viết 3 đến 5 ý, bằng tiếng Anh hoặc tiếng Việt. Bản tin gõ bằng chữ thường, ví dụ E(Kv, [IDc || ADc || IDv]).',
     chuong: ['Phân phối khoá đối xứng @@ Symmetric key distribution', 'Kerberos v4', 'Liên miền và Kerberos v5 @@ Interrealm authentication and Kerberos v5',
       'Khoá công khai và chữ ký số @@ Public keys and digital signatures', 'Chứng chỉ X.509 @@ X.509 certificates', 'Kiến trúc TLS @@ TLS architecture',
@@ -23,7 +23,7 @@ const CAC_MON = {
   }
 };
 
-// Thêm mô phỏng mới: tạo file .html rồi thêm một dòng vào đây. Không ghi mon thì thuộc môn mkd.
+// Thêm mô phỏng mới: tạo file .html trong mo-phong/ của môn rồi thêm một dòng vào đây. Không ghi mon thì thuộc môn mkd.
 const PAGES = [
   { f: 'psk-qam.html', ch: 'Chương 3. Điều chế và I/Q', t: 'PSK và QAM dưới nhiễu', q: 'Vì sao khi tăng M thì QAM vượt M-PSK?' },
   { f: 'may-phat-iq.html', ch: 'Chương 3. Điều chế và I/Q', t: 'Máy phát I/Q', q: 'Từ bit ra sóng thế nào, và vì sao 16-QAM dùng cùng phần cứng?' },
@@ -40,23 +40,28 @@ const PAGES = [
   { mon: 'attt', f: 'tls.html', ch: 'Phần 8. Bắt tay TLS và sinh khoá', t: 'Bắt tay TLS từng bước @@ TLS handshake step by step', q: 'Đổi cách trao đổi khoá thì những bản tin nào thêm vào, bớt đi?' }
 ];
 
-const TRANG = location.pathname.split('/').pop() || 'index.html';
-const MA_MON = PAGES.find(p => p.f === TRANG)?.mon || Object.keys(CAC_MON).find(k => CAC_MON[k].nha === TRANG || k === new URLSearchParams(location.search).get('mon')) || 'mkd';
+// Trang nằm ở nhiều tầng thư mục nên mọi liên kết do mã tạo ra đều tính từ GOC, địa chỉ thư mục gốc của web.
+// TRANG là đường dẫn từ gốc, như 'hoc.html' hay 'attt/mo-phong/tls.html'.
+const GOC = new URL('..', document.currentScript.src).href;
+const TRANG = location.href.split(/[?#]/)[0].slice(GOC.length).replace(/(^|\/)$/, '$1index.html');
+const MA_MON = [TRANG.split('/')[0], new URLSearchParams(location.search).get('mon')].find(k => Object.hasOwn(CAC_MON, k)) || 'mkd';
 const MON = CAC_MON[MA_MON];
 const MO_PHONG = PAGES.filter(p => (p.mon || 'mkd') === MA_MON);
+const lkMP = f => `${GOC}${MA_MON}/mo-phong/${f}`;
+const laTrangNay = p => lkMP(p.f) === GOC + TRANG;
 const CHUONG = Object.fromEntries(MON.chuong.map((t, i) => [i + 1, t]));
 const soChuong = p => parseInt(p.ch.match(/\d+/));
 // Đổi chữ "chương" theo cách gọi của môn
 const doiChu = s => s.replace(/Chương/g, MON.goi).replace(/chương/g, MON.goi.toLowerCase());
 // Khoá localStorage riêng của môn, và địa chỉ một trang dùng chung có kèm môn và chương
 const KHOA = k => `${MA_MON}-${k}`;
-const lk = (f, ch) => { const q = new URLSearchParams({ ...(MA_MON !== 'mkd' && { mon: MA_MON }), ...(ch && { c: ch }) }).toString(); return f + (q && '?' + q); };
+const lk = (f, ch) => { const q = new URLSearchParams({ ...(MA_MON !== 'mkd' && { mon: MA_MON }), ...(ch && { c: ch }) }).toString(); return GOC + f + (q && '?' + q); };
 // Gọi trong <script> của trang để nạp dữ liệu của môn trước các tệp đứng sau
 const napMon = (...tep) => document.write(tep.flatMap(tepMon).map(f => `<script src="${f}"><\/script>`).join(''));
 // Môn song ngữ: kèm bản tiếng Anh của tệp (gợi ý nằm chung trong cau-hoi-en.js), và bảng từ khoá đi cùng câu hỏi
 function tepMon(f) {
   const en = MON.songNgu && !['goi-y.js', 'tu-khoa.js'].includes(f) ? [f.replace('.js', '-en.js')] : [];
-  return [f, ...en, ...(MON.songNgu && f === 'cau-hoi.js' ? ['tu-khoa.js'] : [])].map(t => MON.thuMuc + t);
+  return [f, ...en, ...(MON.songNgu && f === 'cau-hoi.js' ? ['tu-khoa.js'] : [])].map(t => `${GOC}${MA_MON}/du-lieu/${t}`);
 }
 
 const $ = id => document.getElementById(id);
@@ -128,20 +133,20 @@ function controls(state, defs, render, presets = []) {
 
 // Trang chủ của môn: các chương để học, mỗi chương kèm mô phỏng của nó
 if ($('ds-chuong')) $('ds-chuong').innerHTML = MON.chuong.map((t, i) => `<li><a class="ten" href="${lk('hoc.html', i + 1)}">${i + 1}. <span>${hd(t)}</span></a>${MO_PHONG.filter(p => soChuong(p) === i + 1)
-  .map(p => `<a class="mp" href="${p.f}">Mô phỏng: <span class="lien">${hd(p.t)}</span></a>`).join('')}</li>`).join('');
+  .map(p => `<a class="mp" href="${lkMP(p.f)}">Mô phỏng: <span class="lien">${hd(p.t)}</span></a>`).join('')}</li>`).join('');
 
 // Thanh đầu trang: về trang chủ của môn, hai phần Học và Ôn tập, các nút mở popup lý thuyết, công thức, máy tính
 if (TRANG !== 'index.html') (() => {
-  const i = MO_PHONG.findIndex(p => p.f === TRANG), nha = TRANG === MON.nha, ch = i >= 0 ? soChuong(MO_PHONG[i]) : +new URLSearchParams(location.search).get('c');
+  const i = MO_PHONG.findIndex(laTrangNay), nha = TRANG === `${MA_MON}/index.html`, ch = i >= 0 ? soChuong(MO_PHONG[i]) : +new URLSearchParams(location.search).get('c');
   const hoc = i >= 0 || TRANG === 'hoc.html', goi = MON.goi.toLowerCase();
   const nut = [['cc-lt', 'Lý thuyết'], ['cc-ct', 'Công thức'], ...(MON.mayTinh ? [['cc-mt', 'Máy tính']] : [])];
   const phan = (f, chu, dang) => `<a href="${lk(f, CHUONG[ch] && ch)}"${dang ? ' aria-current="true"' : ''}>${chu}</a>`;
-  document.body.insertAdjacentHTML('afterbegin', `<nav class="top"><div><a href="${nha ? 'index.html' : MON.nha}">← ${nha ? 'Chọn môn' : MON.ten}</a>${nha ? ''
+  document.body.insertAdjacentHTML('afterbegin', `<nav class="top"><div><a href="${GOC}${nha ? '' : MA_MON + '/'}index.html">← ${nha ? 'Chọn môn' : MON.ten}</a>${nha ? ''
     : `<span class="phan">${phan('hoc.html', 'Học<span> kiến thức</span>', hoc)}${phan('on-tap.html', '<span>Ôn tập </span>làm bài', !hoc)}</span>`}<span class="mo">${MON.songNgu
     ? `<select id="ngu" aria-label="Ngôn ngữ nội dung">${[['hai', 'Song ngữ'], ['en', 'English'], ['vi', 'Tiếng Việt']].map(([v, t]) => `<option value="${v}"${v === NGU ? ' selected' : ''}>${t}</option>`).join('')}</select>` : ''}${nut.map(([id, t]) => `<button type="button" data-mo="${id}" aria-expanded="false">${t}</button>`).join('')}</span></div></nav>`);
   if (MON.songNgu) $('ngu').onchange = e => doiNgu(e.target.value);
   if (i >= 0) {
-    const link = (p, t) => p ? `<a href="${p.f}">${t(`<span class="lien">${hd(p.t)}</span>`)}</a>` : '<span></span>';
+    const link = (p, t) => p ? `<a href="${lkMP(p.f)}">${t(`<span class="lien">${hd(p.t)}</span>`)}</a>` : '<span></span>';
     document.querySelector('main').insertAdjacentHTML('afterend', `<nav class="bottom">${link(MO_PHONG[i - 1], t => '← ' + t)}<a href="${lk('on-tap.html', ch)}">Làm câu hỏi ${goi} ${ch}</a>${link(MO_PHONG[i + 1], t => t + ' →')}</nav>`);
   }
   if (new URLSearchParams(location.search).get('mon') === MA_MON) {
@@ -152,5 +157,5 @@ if (TRANG !== 'index.html') (() => {
     document.querySelectorAll('a[href="on-tap.html"], a[href="the-nho.html"]').forEach(a => { a.href = lk(a.getAttribute('href')); });
   }
   // async = false để cong-cu.js luôn chạy sau dữ liệu của môn
-  for (const src of [...['ly-thuyet.js', 'cong-thuc.js'].flatMap(tepMon), 'cong-cu.js']) document.body.append(Object.assign(document.createElement('script'), { src, async: false }));
+  for (const src of [...['ly-thuyet.js', 'cong-thuc.js'].flatMap(tepMon), GOC + 'chung/cong-cu.js']) document.body.append(Object.assign(document.createElement('script'), { src, async: false }));
 })();

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Câu hỏi ôn tập Mạng không dây</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="chung/style.css">
 <style>
 main { max-width: 860px; }
 h1 + .sub { margin-bottom: 20px; }
@@ -59,7 +59,7 @@ button:disabled { opacity: .5; cursor: default; }
 <main>
 <h1>Câu hỏi ôn tập</h1>
 <p class="sub">Trắc nghiệm được chấm ngay khi nộp. Tự luận chấm bằng AI nếu bạn có khoá API, hoặc tự chấm theo đáp án từng ý. Bí câu nào thì bấm “Gợi ý” ở câu đó.</p>
-<p class="sub">Cách ôn khác: <span id="coTinh"><a href="bai-tinh.html">Bài tính số ngẫu nhiên</a>, </span><a href="the-nho.html">Thẻ ghi nhớ</a>.</p>
+<p class="sub">Cách ôn khác: <span id="coTinh"><a href="mkd/bai-tinh.html">Bài tính số ngẫu nhiên</a>, </span><a href="the-nho.html">Thẻ ghi nhớ</a>.</p>
 
 <section id="chon">
   <div class="panel">
@@ -116,10 +116,10 @@ button:disabled { opacity: .5; cursor: default; }
 
 <section id="bai" hidden></section>
 </main>
-<script src="chung.js"></script>
+<script src="chung/chung.js"></script>
 <script>napMon('cau-hoi.js', 'goi-y.js')</script>
-<script src="tien-do.js"></script>
-<script src="cham-ai.js"></script>
+<script src="chung/tien-do.js"></script>
+<script src="chung/cham-ai.js"></script>
 <script>
 const theoId = Object.fromEntries(CAU.map(c => [c.id, c]));
 const laTL = c => !!c.y, goiCh = MON.goi, goich = goiCh.toLowerCase(); // "Chương" hoặc "Phần"
@@ -207,7 +207,7 @@ const boiCanh = (c, i) => c.bc ? `<details class="bc" ${i ? '' : 'open'}><summar
 const nhan = (id, i) => { const c = theoId[id]; return `Câu ${i + 1}. ${tenLoai(c)}${c.loai === 'de' || c.loai === 'bc' ? '' : ` · ${goiCh} ${c.c}: ${hd(CHUONG[c.c])}`} · ${so(toiDa(id))} điểm${bai.nop ? daGoi(id) : ''}`; };
 const daGoi = id => { const g = bai.goi[id]; return !g ? '' : g === 2 ? ' · đã xem đáp án' : g === 1 ? ' · đã dùng gợi ý' : ` · đã dùng ${g.length} gợi ý`; };
 // Đề thi thử và bài theo bối cảnh trộn nhiều chương nên không có link lý thuyết
-const docThem = c => (c.mp ? ` <a href="${c.mp}">Xem mô phỏng</a>` : '') + (['tn', 'ds', 'tl'].includes(c.loai) ? ` <button type="button" class="lk" data-den="cc-lt" data-ch="${c.c}">Đọc lý thuyết ${goich} ${c.c}</button>` : '');
+const docThem = c => (c.mp ? ` <a href="${lkMP(c.mp)}">Xem mô phỏng</a>` : '') + (['tn', 'ds', 'tl'].includes(c.loai) ? ` <button type="button" class="lk" data-den="cc-lt" data-ch="${c.c}">Đọc lý thuyết ${goich} ${c.c}</button>` : '');
 
 /* ---------- Từ khoá tiếng Anh ----------
    Dưới đề: từ khoá có trong đề. Khi xem đáp án thì thêm từ khoá nên có trong câu trả lời. Đề khoá gợi ý thì chỉ hiện sau khi nộp. */

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bài tính số ngẫu nhiên, Mạng không dây</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../chung/style.css">
 <style>
 main { max-width: 860px; }
 sup, sub { line-height: 0; }
@@ -30,10 +30,10 @@ sup, sub { line-height: 0; }
 <form class="panel" id="bai" autocomplete="off"></form>
 <p class="sub" id="tong"></p>
 </main>
-<script src="chung.js"></script>
-<script src="cau-hoi.js"></script>
-<script src="tien-do.js"></script>
-<script src="bai-tinh.js"></script>
+<script src="../chung/chung.js"></script>
+<script src="du-lieu/cau-hoi.js"></script>
+<script src="../chung/tien-do.js"></script>
+<script src="du-lieu/bai-tinh.js"></script>
 <script>
 let kq = doc(localStorage, 'mkd-tinh') || {}; // { dạng: [số bài đã làm, số bài đúng ngay lần chấm đầu] }
 let ma, bai, daCham, daXem;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CDMA: mã hoá và giải mã</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../chung/style.css">
 <style>
 .code { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
 .code b { width: 60px; }
@@ -45,7 +45,7 @@
   </ul>
 </section>
 </main>
-<script src="chung.js"></script>
+<script src="../../chung/chung.js"></script>
 <script>
 const state = { a: 0, b: 1, pow: 1, sh: 0, cA: [1, -1, -1, 1, -1, 1], cB: [1, 1, -1, -1, 1, 1] };
 const sign = v => (v > 0 ? '+' : '') + num(v, 0), dot = (x, y) => x.reduce((s, v, k) => s + v * y[k], 0);

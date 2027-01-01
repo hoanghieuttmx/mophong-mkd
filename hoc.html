@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Học kiến thức, Mạng không dây</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="chung/style.css">
 <style>
 main { display: grid; grid-template-columns: 250px minmax(0, 720px); gap: 0 48px; align-items: start; }
 #muc-luc { position: sticky; top: 73px; max-height: calc(100dvh - 90px); overflow-y: auto; font-size: 15px; }
@@ -29,7 +29,7 @@ main { display: grid; grid-template-columns: 250px minmax(0, 720px); gap: 0 48px
 <nav id="muc-luc"><select id="chon-chuong"></select><ol id="ds-hoc"></ol></nav>
 <article id="bai-hoc" class="bai-hoc"></article>
 </main>
-<script src="chung.js"></script>
+<script src="chung/chung.js"></script>
 <script>if (MON.songNgu) napMon('tu-khoa.js');</script>
 <script>
 // Chương đang mở: theo ?c=, không có thì chương đọc lần trước
@@ -47,7 +47,7 @@ addEventListener('load', () => {
   const mp = MO_PHONG.filter(p => soChuong(p) === CH), ct = CONG_CU.cacCongThuc(CH), tk = MON.songNgu ? TU_KHOA.filter(t => t.ch === CH) : [];
   const ke = (k, t) => CHUONG[k] ? `<a href="${lk('hoc.html', k)}">${t(`<span class="lien">${ten(k)}</span>`)}</a>` : '';
   $('bai-hoc').innerHTML = `<h1>${goiCh} ${ten(CH)}</h1>`
-    + (mp.length ? `<div class="ds-mp">${mp.map(p => `<a href="${p.f}"><b>Mô phỏng: <span class="lien">${hd(p.t)}</span></b><span class="sub">${p.q}</span></a>`).join('')}</div>` : '')
+    + (mp.length ? `<div class="ds-mp">${mp.map(p => `<a href="${lkMP(p.f)}"><b>Mô phỏng: <span class="lien">${hd(p.t)}</span></b><span class="sub">${p.q}</span></a>`).join('')}</div>` : '')
     + CONG_CU.lyThuyet(CH, 'h2')
     + (ct ? `<h2>${MON.mayTinh ? 'Công thức' : 'Công thức và bản tin'}</h2>${ct}` : '')
     + (tk.length ? `<h2>Từ khoá Anh – Việt</h2><div class="bang-lt"><table>${tk.map(t => `<tr><td lang="en"><b>${dep(t.en)}</b></td><td>${dep(t.vi)}</td></tr>`).join('')}</table></div>` : '')

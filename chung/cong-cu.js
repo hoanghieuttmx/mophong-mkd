@@ -365,7 +365,7 @@ function lyThuyet(ch, the = 'h4') {
   return nhom.map(n => n.loai ? n.loai[1](n.ds) : '').join('');
 }
 // Cuối mỗi chương trong popup
-const tiep = ch => { const goi = MON.goi.toLowerCase(); return `<p class="tiep"><a href="${lk('hoc.html', ch)}">Đọc toàn trang</a>${CONG_THUC.some(c => c[0] === ch) ? `<button type="button" class="lk" data-den="cc-ct" data-ch="${ch}">Xem công thức ${goi} ${ch}</button>` : ''}<a href="${lk('on-tap.html', ch)}">Làm câu hỏi ${goi} ${ch}</a>${MO_PHONG.filter(p => soChuong(p) === ch).map(p => `<a href="${p.f}">Mô phỏng: <span class="lien">${hd(p.t)}</span></a>`).join('')}</p>`; };
+const tiep = ch => { const goi = MON.goi.toLowerCase(); return `<p class="tiep"><a href="${lk('hoc.html', ch)}">Đọc toàn trang</a>${CONG_THUC.some(c => c[0] === ch) ? `<button type="button" class="lk" data-den="cc-ct" data-ch="${ch}">Xem công thức ${goi} ${ch}</button>` : ''}<a href="${lk('on-tap.html', ch)}">Làm câu hỏi ${goi} ${ch}</a>${MO_PHONG.filter(p => soChuong(p) === ch).map(p => `<a href="${lkMP(p.f)}">Mô phỏng: <span class="lien">${hd(p.t)}</span></a>`).join('')}</p>`; };
 
 document.body.insertAdjacentHTML('beforeend',
   hopChuong('cc-lt', 'Lý thuyết', MON.tim[0], ch => lyThuyet(ch) + tiep(ch))
@@ -417,7 +417,7 @@ document.addEventListener('click', e => {
   if (b) { denChuong[b.dataset.den](b.dataset.ch); mo($(b.dataset.den)); }
 });
 // Ở trang mô phỏng thì mở sẵn chương của trang đó
-const trang = PAGES.find(p => p.f === TRANG);
+const trang = MO_PHONG.find(laTrangNay);
 if (trang) for (const den of Object.values(denChuong)) den(soChuong(trang));
 
 window.CONG_CU = { tex, giai, lyThuyet, congThuc, cacCongThuc, tinh: s => tinh(s, 0, true) };

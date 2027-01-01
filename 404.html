@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Không tìm thấy trang</title>
+<style>:root { color-scheme: light dark; } body { max-width: 600px; margin: 15vh auto; padding: 0 16px; font: 17px/1.5 system-ui, sans-serif; }</style>
+</head>
+<body>
+<h1>Không tìm thấy trang</h1>
+<p><a id="ve" href="/">Về trang chọn môn</a></p>
+<script>
+// GitHub Pages mở trang này khi địa chỉ không có tệp nào. Các trang từng nằm ở thư mục gốc thì chuyển tới chỗ mới, link đã lưu vẫn dùng được.
+const CU = { 'mang-khong-day': 'mkd/index', 'bai-tinh': 'mkd/bai-tinh', 'an-toan-mang': 'attt/index' };
+for (const t of ['psk-qam', 'may-phat-iq', 'may-thu-iq', 'lech-pha', 'da-duong', 'ofdm', 'cdma', 'csma-ca', 'tai-su-dung', 'chuyen-giao']) CU[t] = 'mkd/mo-phong/' + t;
+for (const t of ['kerberos', 'x509', 'tls']) CU[t] = 'attt/mo-phong/' + t;
+const [, kho, ten, sau] = location.pathname.split('/'), goc = `/${kho}/`;
+document.getElementById('ve').href = goc;
+const moi = sau === undefined && ten && CU[ten.replace(/\.html$/, '')];
+if (moi) location.replace(goc + moi + '.html' + location.search + location.hash);
+</script>
+</body>
+</html>
