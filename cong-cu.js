@@ -325,39 +325,50 @@ const giai = s => s.replace(/\$([^$]+)\$/g, (_, t) => tex(t));
 
 // Popup có danh sách chia theo chương, lọc theo chương và tìm theo chữ. Mỗi mục lọc được mang class "muc".
 const hopChuong = (id, ten, goiY, noiDung) => hop(id, ten, `
-    <div class="ct-loc"><select aria-label="${MON.goi}"><option value="0">Tất cả các ${MON.goi.toLowerCase()}</option>${MON.chuong.map((t, i) => `<option value="${i + 1}">${i + 1}. ${t}</option>`).join('')}</select>
+    <div class="ct-loc"><select aria-label="${MON.goi}"><option value="0">Tất cả các ${MON.goi.toLowerCase()}</option>${MON.chuong.map((t, i) => tuyChon(i + 1, t, `${i + 1}. `)).join('')}</select>
     <input type="text" placeholder="Tìm: ${goiY}…" aria-label="Tìm trong ${ten.toLowerCase()}" autocomplete="off"></div>
-    <div class="ct-ds" tabindex="0">${MON.chuong.map((t, i) => `<div data-chuong="${i + 1}"><h3>${MON.goi} ${i + 1}. ${t}</h3>${noiDung(i + 1)}</div>`).join('')}
+    <div class="ct-ds" tabindex="0">${MON.chuong.map((t, i) => `<div data-chuong="${i + 1}"><h3 class="lien">${MON.goi} ${i + 1}. ${hd(t)}</h3>${noiDung(i + 1)}</div>`).join('')}
     <p class="trong" role="status" hidden>Không tìm thấy mục nào. Thử từ khoá ngắn hơn.</p></div>`);
-const cacCongThuc = ch => CONG_THUC.filter(c => c[0] === ch)
-  .map(([, t, f, k]) => `<div class="ct muc"><b>${t}</b><div class="ct-f">${f.map(x => `<span>${tex(x, true)}</span>`).join('')}</div><p class="sub">${giai(k)}</p></div>`).join('');
+// Một công thức: tên, các dòng công thức, giải thích. cong-thuc-en.js chỉ ghi lại công thức khi trong đó có chữ.
+function congThuc(i) {
+  const [, ten, f, k] = CONG_THUC[i], [tenEn, kEn, fEn] = MON.songNgu ? CONG_THUC_EN[i] : [], ve = f => f?.map(x => `<span>${tex(x, true)}</span>`).join('');
+  return { ten: hai(ten, tenEn), f: hai(ve(f), ve(fEn)), giai: hai(giai(k), kEn && giai(kEn)) };
+}
+const cacCongThuc = ch => CONG_THUC.map((c, i) => c[0] === ch ? congThuc(i) : null).filter(Boolean)
+  .map(c => `<div class="ct muc"><b>${c.ten}</b><div class="ct-f">${c.f}</div><p class="sub">${c.giai}</p></div>`).join('');
 
-// Đổi một chương trong ly-thuyet.js sang HTML, cách viết ghi ở đầu tệp đó
-function lyThuyet(ch) {
-  const goi = MON.goi.toLowerCase();
-  const chu = s => giai(s.replace(/<</g, '&lt;&lt;')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+// Đổi một chương trong ly-thuyet.js sang HTML, cách viết ghi ở đầu tệp đó. the: thẻ dùng cho đề mục.
+// Mỗi dòng là một cặp [tiếng Việt, tiếng Anh]; dòng "=" bên bản tiếng Anh nghĩa là giống hệt.
+function lyThuyet(ch, the = 'h4') {
+  const mot1 = s => giai(s.replace(/<</g, '&lt;&lt;')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const chu = (d, f = x => x) => hai(mot1(f(d[0])), d[1] && mot1(f(d[1])));
+  const bo = (d, re, thay = '') => d.map(s => s?.replace(re, thay));
+  const o = d => d.map(s => s?.replace(/\|\s*$/, '').split('|'));
   const LOAI = [
     [/^- /, ds => `<ul>${ds.map(d => `<li class="muc">${chu(d)}</li>`).join('')}</ul>`],
-    [/^\|/, ds => `<div class="muc bang-lt"><table>${ds.map((d, i) => `<tr>${d.replace(/\|\s*$/, '').split('|').map(o => i ? `<td>${chu(o.trim())}</td>` : `<th>${chu(o.trim())}</th>`).join('')}</tr>`).join('')}</table></div>`],
-    [/^## /, ds => ds.map(d => `<h4>${chu(d)}</h4>`).join('')],
-    [/^\? /, ds => `<div class="muc hoi"><b>${chu(ds[0])}</b><ul>${ds.slice(1).map(d => `<li>${chu(d.slice(2))}</li>`).join('')}</ul></div>`],
-    [/^@/, ds => `<div class="muc hoi"><b>${chu(ds[0].replace(/^\d* /, ''))}</b><ol start="${parseInt(ds[0]) || 1}">${ds.slice(1).map(d => `<li>${chu(d.slice(2))}</li>`).join('')}</ol></div>`]
+    [/^\|/, ds => `<div class="muc bang-lt"><table>${ds.map(o).map(([vi, en], i) => `<tr>${vi.map((c, j) => i ? `<td>${chu([c.trim(), en?.[j].trim()])}</td>` : `<th>${chu([c.trim(), en?.[j].trim()])}</th>`).join('')}</tr>`).join('')}</table></div>`],
+    [/^## /, ds => ds.map(d => `<${the}>${chu(d)}</${the}>`).join('')],
+    [/^\? /, ds => `<div class="muc hoi"><b>${chu(ds[0])}</b><ul>${ds.slice(1).map(d => `<li>${chu(d, s => s.slice(2))}</li>`).join('')}</ul></div>`],
+    [/^@/, ds => `<div class="muc hoi"><b>${chu(ds[0], s => s.replace(/^\d* /, ''))}</b><ol start="${parseInt(ds[0][0]) || 1}">${ds.slice(1).map(d => `<li>${chu(d, s => s.slice(2))}</li>`).join('')}</ol></div>`]
   ];
   const DOAN = [/^/, ds => ds.map(d => `<p class="muc">${chu(d)}</p>`).join('')], nhom = [];
-  for (const d of LY_THUYET[ch - 1].trim().split('\n')) {
+  const en = MON.songNgu ? LY_THUYET_EN[ch - 1].trim().split('\n') : [];
+  for (const [i, d] of LY_THUYET[ch - 1].trim().split('\n').entries()) {
+    const cap = [d, en[i] === '=' ? undefined : en[i]];
     if (d.startsWith('% ')) continue;   // chỗ đặt hình của bản PDF
     const loai = LOAI.find(([re]) => re.test(d)) || (d && DOAN), cuoi = nhom.at(-1);
-    if (d.startsWith('> ')) cuoi.ds.push(d);
+    if (d.startsWith('> ')) cuoi.ds.push(cap);
     else if (!loai) nhom.push({ ds: [] });
-    else if (cuoi?.loai === loai && !/^[?@]/.test(d)) cuoi.ds.push(d.replace(loai[0], ''));
-    else nhom.push({ loai, ds: [d.replace(loai[0], '')] });
+    else if (cuoi?.loai === loai && !/^[?@]/.test(d)) cuoi.ds.push(bo(cap, loai[0]));
+    else nhom.push({ loai, ds: [bo(cap, loai[0])] });
   }
-  return nhom.map(n => n.loai ? n.loai[1](n.ds) : '').join('')
-    + `<p class="tiep">${CONG_THUC.some(c => c[0] === ch) ? `<button type="button" class="lk" data-den="cc-ct" data-ch="${ch}">Xem công thức ${goi} ${ch}</button>` : ''}<a href="${lk('on-tap.html', ch)}">Làm câu hỏi ${goi} ${ch}</a>${MO_PHONG.filter(p => soChuong(p) === ch).map(p => `<a href="${p.f}">Mô phỏng: ${p.t}</a>`).join('')}</p>`;
+  return nhom.map(n => n.loai ? n.loai[1](n.ds) : '').join('');
 }
+// Cuối mỗi chương trong popup
+const tiep = ch => { const goi = MON.goi.toLowerCase(); return `<p class="tiep"><a href="${lk('hoc.html', ch)}">Đọc toàn trang</a>${CONG_THUC.some(c => c[0] === ch) ? `<button type="button" class="lk" data-den="cc-ct" data-ch="${ch}">Xem công thức ${goi} ${ch}</button>` : ''}<a href="${lk('on-tap.html', ch)}">Làm câu hỏi ${goi} ${ch}</a>${MO_PHONG.filter(p => soChuong(p) === ch).map(p => `<a href="${p.f}">Mô phỏng: <span class="lien">${hd(p.t)}</span></a>`).join('')}</p>`; };
 
 document.body.insertAdjacentHTML('beforeend',
-  hopChuong('cc-lt', 'Lý thuyết', MON.tim[0], lyThuyet)
+  hopChuong('cc-lt', 'Lý thuyết', MON.tim[0], ch => lyThuyet(ch) + tiep(ch))
   + hopChuong('cc-ct', MON.mayTinh ? 'Tổng hợp công thức' : 'Công thức và bản tin', MON.tim[1], cacCongThuc)
   + (MON.mayTinh ? hop('cc-mt', 'Máy tính <small>bố cục fx-580VN X</small>', MAY_TINH()) : ''));
 
@@ -409,7 +420,7 @@ document.addEventListener('click', e => {
 const trang = PAGES.find(p => p.f === TRANG);
 if (trang) for (const den of Object.values(denChuong)) den(soChuong(trang));
 
-window.CONG_CU = { tex, giai, tinh: s => tinh(s, 0, true) };
+window.CONG_CU = { tex, giai, lyThuyet, congThuc, cacCongThuc, tinh: s => tinh(s, 0, true) };
 if (!mt) return;
 
 /* ---------- Máy tính ----------

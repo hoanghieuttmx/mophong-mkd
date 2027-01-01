@@ -27,7 +27,7 @@ sup, sub { line-height: 0; }
 <main>
 <h1>Thẻ ghi nhớ</h1>
 <p class="sub">Tự nhớ lại trước, rồi bấm vào thẻ để lật. Thẻ đã nhớ sẽ quay lại sau 1, 3, 7 rồi 14 ngày; thẻ chưa nhớ quay lại ngay trong lượt này.</p>
-<div class="loc"><div><label for="ch">Chương</label><select id="ch"></select></div><div><label for="loai">Loại thẻ</label><select id="loai"><option value="tn">Thuật ngữ</option><option value="ct">Công thức</option><option value="">Cả hai</option></select></div></div>
+<div class="loc"><div><label for="ch">Chương</label><select id="ch"></select></div><div><label for="loai">Loại thẻ</label><select id="loai"><option value="tn">Thuật ngữ</option><option value="ct">Công thức</option><option value="">Tất cả</option></select></div></div>
 <div class="dem sub"><span id="luot" role="status"></span><span id="tong"></span></div>
 <button type="button" id="the" aria-live="polite"></button>
 <div class="nut" id="cham"><button type="button" id="chua">Chưa nhớ</button><button type="button" class="co" id="nho">Đã nhớ</button></div>
@@ -62,7 +62,7 @@ function hien() {
     return;
   }
   $('luot').textContent = `Còn ${hang.length} thẻ trong lượt`;
-  $('the').innerHTML = `<span class="sub">${MON.goi} ${t.ch}. ${CHUONG[t.ch]}</span><span class="t">${dep(t.truoc)}</span>` + (lat ? t.sauHTML ?? `<span>${dep(t.sau)}</span>` : '<span class="sub">Bấm để lật</span>');
+  $('the').innerHTML = `<span class="sub"><span class="lien">${MON.goi} ${t.ch}. ${hd(CHUONG[t.ch])}</span></span><span class="t">${t.truocHTML}</span>` + (lat ? t.sauHTML : '<span class="sub">Bấm để lật</span>');
 }
 function cham(nhoRoi) {
   if (!hang.length || !lat) return;
@@ -79,11 +79,16 @@ document.addEventListener('keydown', e => {
   if (e.key === '1') cham(false); if (e.key === '2') cham(true);
   if (e.key === ' ' && !e.target.closest('button, a')) { e.preventDefault(); $('the').click(); }
 });
-$('ch').innerHTML = '<option value="0">Tất cả các ' + MON.goi.toLowerCase() + '</option>' + Object.entries(CHUONG).map(([k, t]) => `<option value="${k}">${k}. ${t}</option>`).join('');
+$('ch').innerHTML = '<option value="0">Tất cả các ' + MON.goi.toLowerCase() + '</option>' + Object.entries(CHUONG).map(([k, t]) => tuyChon(k, t, `${k}. `)).join('');
 // Chờ cong-cu.js (nạp sau) để có thẻ công thức
 addEventListener('load', () => {
-  const { tex, giai } = CONG_CU;
-  kho = [...THUAT_NGU.map(t => ({ ...t, loai: 'tn' })), ...CONG_THUC.map(([ch, ten, f, k]) => ({ ma: `ct${ch}:${ten}`, ch, loai: 'ct', truoc: ten, sauHTML: `<span class="cong">${f.map(x => `<span>${tex(x, true)}</span>`).join('')}</span><span class="sub">${giai(k)}</span>` }))];
+  const the = (loai, ma, ch, truocHTML, sauHTML) => ({ loai, ma, ch, truocHTML, sauHTML });
+  kho = [
+    ...THUAT_NGU.map((t, i) => { const en = MON.songNgu ? THUAT_NGU_EN[i].map(dep) : []; return the('tn', t.ma, t.ch, hai(dep(t.truoc), en[0]), `<span>${hai(dep(t.sau), en[1])}</span>`); }),
+    ...CONG_THUC.map(([ch, ten], i) => { const c = CONG_CU.congThuc(i); return the('ct', `ct${ch}:${ten}`, ch, c.ten, `<span class="cong">${c.f}</span><span class="sub">${c.giai}</span>`); }),
+    ...(MON.songNgu ? TU_KHOA.map(t => the('tk', 'tk:' + t.en, t.ch, `<span lang="en">${dep(t.en)}</span>`, `<span>${dep(t.vi)}</span>`)) : [])
+  ];
+  if (MON.songNgu) $('loai').insertAdjacentHTML('afterbegin', '<option value="tk">Từ khoá Anh – Việt</option>');
   luotMoi();
 });
 </script>

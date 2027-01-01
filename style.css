@@ -182,17 +182,53 @@ summary { cursor: pointer; font-size: 14px; color: var(--ink2); }
 /* Trang chọn môn và trang chủ của từng môn */
 .nha { max-width: 860px; }
 .nha h1 { font-size: 32px; margin-top: 16px; }
-.nha section { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 4px 24px; border-top: 1px solid var(--axis); padding: 16px 0 8px; }
-.nha h2 { font-size: 15px; padding-top: 8px; }
-#ds-mo-phong { margin-top: 24px; }
-.nha .on { display: block; margin-top: 20px; padding: 14px 16px; text-decoration: none; background: var(--surface); border: 1px solid var(--axis); border-radius: 10px; }
+.nha .on { display: block; margin-top: 16px; padding: 14px 16px; text-decoration: none; background: var(--surface); border: 1px solid var(--axis); border-radius: 10px; }
 .nha .on:hover, .nha .on:focus-visible { border-color: var(--ink); }
-.nha .on b { display: block; font-size: 20px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--axis); }
-.nha .hai { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 16px; }
-.nha section a { display: block; text-decoration: none; padding: 8px 12px; margin: 0 -12px; border-radius: 8px; }
-.nha section a:hover, .nha section a:focus-visible { background: var(--grid); }
-.nha section b { display: block; font-size: 18px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--axis); }
-@media (max-width: 640px) { .nha section { grid-template-columns: minmax(0, 1fr); } }
+.nha .on b, .ds-mp b { display: block; font-size: 20px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--axis); }
+.mon { max-width: 1120px; }
+.mon > p { max-width: 720px; }
+.hai-phan { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px 48px; align-items: start; margin-top: 28px; }
+.hai-phan h2 { font-size: 24px; line-height: 1.25; }
+#ds-chuong { list-style: none; margin: 16px 0 0; padding: 0; }
+#ds-chuong li { border-top: 1px solid var(--grid); padding: 6px 0; }
+#ds-chuong a { display: block; text-decoration: none; padding: 5px 10px; margin: 0 -10px; border-radius: 6px; }
+#ds-chuong a:hover, #ds-chuong a:focus-visible { background: var(--grid); }
+#ds-chuong .ten { font-weight: 600; }
+#ds-chuong .mp { font-size: 14px; color: var(--ink2); padding-left: 30px; }
+@media (max-width: 800px) { .hai-phan { grid-template-columns: minmax(0, 1fr); } }
+
+/* Hai phần của môn trên thanh đầu trang */
+.top .phan { display: flex; border: 1px solid var(--axis); border-radius: 6px; overflow: hidden; }
+.top .phan a { padding: 7px 14px; text-decoration: none; }
+.top .phan a + a { border-left: 1px solid var(--axis); }
+.top .phan a[aria-current] { color: var(--page); background: var(--ink); font-weight: 600; }
+.top .phan a:focus-visible { outline-offset: -3px; }
+@media (max-width: 640px) { .top .phan a { padding: 5px 10px; } .top .phan span { display: none; } .top .phan a::first-letter { text-transform: uppercase; } .top div { gap: 8px 12px; padding: 8px 12px; } .top .mo { gap: 6px; flex: 1 1 auto; } .top .mo > * { flex: 1 1 auto; white-space: nowrap; padding: 4px 8px; font-size: 14px; } }
+
+/* Trang học: một chương lý thuyết trải toàn trang */
+.bai-hoc { min-width: 0; overflow-wrap: break-word; }
+.bai-hoc h1 { margin-bottom: 16px; }
+.bai-hoc h2 { font-size: 20px; line-height: 1.3; margin: 36px 0 8px; }
+.bai-hoc ul, .bai-hoc ol { margin: 10px 0; padding-left: 22px; }
+.bai-hoc li { margin-bottom: 8px; }
+.bai-hoc p.muc { margin: 10px 0; }
+.bai-hoc table { font-size: 15px; }
+.ds-mp { display: grid; gap: 12px; margin: 16px 0; }
+.ds-mp a { padding: 12px 16px; text-decoration: none; background: var(--surface); border: 1px solid var(--axis); border-radius: 10px; }
+.ds-mp a:hover, .ds-mp a:focus-visible { border-color: var(--ink); }
+.ds-mp b { font-size: 16px; }
+
+/* Hai thứ tiếng: trang chứa cả hai bản, <html data-ngu> chọn bản nào hiện. Song ngữ thì tiếng Việt nằm dưới, nhạt hơn */
+[data-ngu=vi] .en, [data-ngu=en] .vi, [data-ngu=hai] svg .vi { display: none; }
+[data-ngu=hai] .vi { display: block; color: var(--ink2); font-size: .93em; font-weight: 400; }
+[data-ngu=hai] .lien .vi { display: inline; }
+[data-ngu=hai] .lien .vi::before { content: " / "; }
+[data-ngu=hai] .mot .vi { display: none; }   /* chỗ hẹp, song ngữ chỉ hiện tiếng Anh */
+/* Từ khoá: gạch chân trong câu, và danh sách có nghĩa bên dưới */
+.tk { font-weight: 700; text-decoration: underline; text-decoration-color: var(--c1); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.tu { border: 1px solid var(--grid); background: var(--page); border-radius: 6px; padding: 2px 8px; }
+.tu .nghia { color: var(--ink2); }
+.tu.co { border-color: var(--c3); }
 
 /* Sơ đồ trao đổi bản tin trong trinh-tu.js */
 .tt-nut { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

@@ -1,0 +1,28 @@
+// Bản tiếng Anh của cong-thuc.js cùng thư mục, cùng thứ tự: [tên, giải thích, công thức nếu trong đó có chữ tiếng Việt]
+const CONG_THUC_EN = (R => [
+  ['Notation: encryption and concatenation', R`Concatenate $X$ and $Y$, then encrypt the whole block with key $K$. $‖$ means concatenation.`],
+  ['Number of keys when each pair of hosts has its own', R`$n$ hosts. 1000 hosts need 499,500 keys. With a key distribution center only $n$ permanent keys are needed.`],
+  ['Simple authentication dialogue: the ticket', R`$ID_c$: client identifier. $AD_c$: network address. $K_v$: secret key shared by the AS and server $V$. Message 1 is $ID_c‖P_c‖ID_v$, with the password $P_c$ in the clear.`],
+  ['More secure dialogue: ticket-granting and service-granting tickets', R`There is now a TGS, a timestamp and a lifetime, but no session key and no authenticator yet. The AS sends $E(K_c,Ticket_{tgs})$.`],
+  ['Kerberos v4, steps 1 and 2: client and AS', R`Once per user logon session. $K_c$ is derived from the password.`],
+  ['Kerberos v4, steps 3 and 4: client and TGS', R`Once per type of service.`],
+  ['Kerberos v4, steps 5 and 6: client and server', R`Once per service session. Step 6 authenticates the server.`],
+  ['Tickets in Kerberos v4', R`A ticket is encrypted with the long-term key of the one who reads it. The session key comes first inside the ticket.`],
+  ['Authenticators in Kerberos v4', R`The first goes to the TGS in step 3, the second to $V$ in step 5. Each is used only once.`],
+  ['Number of interrealm keys in v4', R`$N$ realms, one shared key for each pair. 10 realms need 45 keys.`],
+  ['Maximum ticket lifetime in v4', R`The lifetime field has 8 bits, in units of 5 minutes.`, [R`2^8×5" minutes"=1280" minutes"≈"21.3 hours"`]],
+  ['Kerberos v5, steps 1 and 2', R`The ticket is outside the encrypted part. $Nonce_1$ is returned to show that the response is fresh.`],
+  ['Kerberos v5, steps 3 and 4', R`Like v4, with the realm, the set of times and a nonce added.`],
+  ['Kerberos v5, steps 5 and 6', R`$Subkey$: a key for this connection only. $"Seq#"$: the starting sequence number.`],
+  ['Ticket and authenticator in v5', R`$Ticket_{tgs}$ is the same with $K_{tgs}$ instead of $K_v$ and $K_{c,tgs}$ instead of $K_{c,v}$. The authenticator for the TGS has only $ID_c‖Realm_c‖TS_1$.`],
+  ['Creating and verifying a digital signature', R`$H$: hash function. $M$: message. If both sides are equal, the signature is valid.`, [R`S=E("Bob's private key",H(M))`, R`D("Bob's public key",S)=H(M)?`]],
+  ['Diffie-Hellman key exchange', R`$q$ is a prime and $α$ is the base; both are public. $X_A$ and $X_B$ are private values and are never sent. There is no authentication, so signatures must be added.`],
+  ['X.509 certificate', R`$V$: version, $SN$: serial number, $AI$: signature algorithm, $UCA$ and $UA$: optional unique identifiers, $A_p$: public key of A, $T^A$: period of validity.`],
+  ['Signing in X.509 notation', R`The content $I$ together with the signature of Y.`, [R`Y\{I\}=I‖E("private key of Y",H(I))`]],
+  ['Certification path from A to B', R`Go up from the CA of A to the common ancestor V, then down to the CA of B.`],
+  ['MAC of a TLS record', R`type, length and fragment come from the compressed block (TLSCompressed). $"seq_num"$ is counted by each side and not transmitted.`],
+  ['Record passed to TCP', R`The header contains the type, version and length, in the clear.`, [R`"header"‖E("write key",["data"‖MAC])`]],
+  ['Data signed by the server in server_key_exchange', R`This hash is encrypted with the private key of the server. DSS uses SHA-1; RSA concatenates MD5 and SHA-1.`],
+  ['Master secret', R`$R_c$ is ClientHello.random, $R_s$ is ServerHello.random. Both sides compute it; it is not sent over the network.`],
+  ['The key_block', R`$S$ is the master_secret. Divide it in order: client MAC, server MAC, client key, server key, client IV, server IV.`]
+])(String.raw);

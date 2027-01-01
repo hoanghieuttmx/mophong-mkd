@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Học kiến thức, Mạng không dây</title>
+<link rel="stylesheet" href="style.css">
+<style>
+main { display: grid; grid-template-columns: 250px minmax(0, 720px); gap: 0 48px; align-items: start; }
+#muc-luc { position: sticky; top: 73px; max-height: calc(100dvh - 90px); overflow-y: auto; font-size: 15px; }
+#muc-luc ol { list-style: none; margin: 0; padding: 0; }
+#muc-luc a { display: block; padding: 6px 10px; border-radius: 6px; text-decoration: none; }
+#muc-luc a:hover { background: var(--grid); }
+#muc-luc a[aria-current] { font-weight: 600; background: var(--grid); }
+#muc-luc ol ol { margin: 2px 0 8px 10px; border-left: 1px solid var(--axis); font-size: 14px; }
+#muc-luc ol ol a { padding: 3px 10px; color: var(--ink2); }
+#chon-chuong { display: none; width: 100%; }
+.cuoi { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.cuoi a:last-child { text-align: right; grid-column: 2; }
+.sang { display: inline-block; margin: 24px 0 8px; padding: 10px 18px; font-weight: 600; text-decoration: none; color: var(--page); background: var(--ink); border-radius: 6px; }
+@media (max-width: 800px) {
+  main { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  #muc-luc { position: static; } #muc-luc ol { display: none; } #chon-chuong { display: block; }
+}
+</style>
+</head>
+<body>
+<main>
+<nav id="muc-luc"><select id="chon-chuong"></select><ol id="ds-hoc"></ol></nav>
+<article id="bai-hoc" class="bai-hoc"></article>
+</main>
+<script src="chung.js"></script>
+<script>if (MON.songNgu) napMon('tu-khoa.js');</script>
+<script>
+// Chương đang mở: theo ?c=, không có thì chương đọc lần trước
+const nho = KHOA('hoc'), goiCh = MON.goi, goich = goiCh.toLowerCase();
+let CH = +new URLSearchParams(location.search).get('c');
+try { if (!CHUONG[CH]) CH = +localStorage.getItem(nho); if (!CHUONG[CH]) CH = 1; localStorage.setItem(nho, CH); } catch { if (!CHUONG[CH]) CH = 1; }
+document.title = `${goiCh} ${CH}. ${tachNgu(CHUONG[CH])[0]}, ${MON.ten}`;
+const ten = (k, lop = '') => `${k}. <span${lop}>${hd(CHUONG[k])}</span>`;
+$('muc-luc').setAttribute('aria-label', `Các ${goich}`); $('chon-chuong').setAttribute('aria-label', `Chọn ${goich}`);
+$('chon-chuong').innerHTML = Object.entries(CHUONG).map(([k, t]) => tuyChon(k, t, `${k}. `)).join('');
+$('chon-chuong').value = CH;
+$('chon-chuong').onchange = e => { location.href = lk('hoc.html', e.target.value); };
+// Chờ cong-cu.js (nạp sau) để có hàm đổi lý thuyết sang HTML
+addEventListener('load', () => {
+  const mp = MO_PHONG.filter(p => soChuong(p) === CH), ct = CONG_CU.cacCongThuc(CH), tk = MON.songNgu ? TU_KHOA.filter(t => t.ch === CH) : [];
+  const ke = (k, t) => CHUONG[k] ? `<a href="${lk('hoc.html', k)}">${t(`<span class="lien">${ten(k)}</span>`)}</a>` : '';
+  $('bai-hoc').innerHTML = `<h1>${goiCh} ${ten(CH)}</h1>`
+    + (mp.length ? `<div class="ds-mp">${mp.map(p => `<a href="${p.f}"><b>Mô phỏng: <span class="lien">${hd(p.t)}</span></b><span class="sub">${p.q}</span></a>`).join('')}</div>` : '')
+    + CONG_CU.lyThuyet(CH, 'h2')
+    + (ct ? `<h2>${MON.mayTinh ? 'Công thức' : 'Công thức và bản tin'}</h2>${ct}` : '')
+    + (tk.length ? `<h2>Từ khoá Anh – Việt</h2><div class="bang-lt"><table>${tk.map(t => `<tr><td lang="en"><b>${dep(t.en)}</b></td><td>${dep(t.vi)}</td></tr>`).join('')}</table></div>` : '')
+    + `<a class="sang" href="${lk('on-tap.html', CH)}">Làm câu hỏi ${goich} ${CH}</a><div class="cuoi">${ke(CH - 1, t => '← ' + t)}${ke(CH + 1, t => t + ' →')}</div>`;
+  const muc = [...document.querySelectorAll('#bai-hoc h2')];
+  muc.forEach((h, i) => { h.id = 'm' + (i + 1); });
+  $('ds-hoc').innerHTML = Object.keys(CHUONG).map(k => +k === CH
+    ? `<li><a href="${lk('hoc.html', k)}" aria-current="page" class="mot">${ten(k)}</a><ol>${muc.map(h => `<li><a href="#${h.id}" class="mot">${h.innerHTML}</a></li>`).join('')}</ol></li>`
+    : `<li><a href="${lk('hoc.html', k)}" class="mot">${ten(k)}</a></li>`).join('');
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+});
+</script>
+</body>
+</html>

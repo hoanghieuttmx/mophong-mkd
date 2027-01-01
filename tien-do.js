@@ -13,8 +13,18 @@ const CAU = (() => {
     for (const [q, o, e, mp] of b.tn) them('bc', i + 1, { bc: b.mo, q, o, dung: 0, e, mp });
     for (const [q, ds, mp] of b.tl) them('bc', i + 1, { bc: b.mo, q, y: y(ds), mp });
   });
+  // Môn song ngữ: câu nào cũng có en = { q, o, e, y, g, bc } lấy từ cau-hoi-en.js
+  if (MON.songNgu) for (const c of list) { c.en = { ...CAU_EN[c.id], ...(c.bc && { bc: CAU_EN['bc' + c.c].m }) }; if (c.loai === 'ds') c.en.o = ['True', 'False']; }
   return list;
 })();
+
+/* ---------- Hai thứ tiếng và từ khoá ---------- */
+// Chữ của người soạn, tiếng Việt và tiếng Anh. Từ khoá *…* trong bản tiếng Anh thành chữ đậm có gạch chân, đưa chuột vào là thấy nghĩa
+const damTu = s => s.split('*').map((w, i) => i % 2 ? `<b class="tk" title="${esc(traTu(w)?.vi || '')}">${dep(w)}</b>` : dep(w)).join('');
+const sn = (vi, en) => hai(dep(vi), en && damTu(en));
+// Các từ khoá có trong những đoạn tiếng Anh này, mỗi từ một lần
+const layTu = (...doan) => [...new Set(doan.flat().join(' ').match(/\*[^*]+\*/g)?.map(w => traTu(w.slice(1, -1))))].filter(Boolean);
+const veTu = (ds, co = () => false) => ds.map(t => `<span class="tu${co(t) ? ' co' : ''}">${co(t) ? '✓ ' : ''}<b lang="en">${dep(t.en)}</b> <span class="nghia">${dep(t.vi)}</span></span>`).join('');
 
 const so = v => String(Math.round(v * 100) / 100).replace('.', ',');
 const cong = ds => ds.reduce((a, b) => a + b, 0);

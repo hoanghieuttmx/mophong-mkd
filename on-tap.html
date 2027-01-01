@@ -18,7 +18,7 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; 
 .chinh { background: var(--ink); color: var(--page); border-color: var(--ink); font-weight: 600; }
 button:disabled { opacity: .5; cursor: default; }
 .nut { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; }
-.chuong { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 16px; margin: 8px 0; }
+.chuong { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 16px; margin: 8px 0; }
 .chuong label, .lc label, .nho { display: flex; gap: 10px; align-items: center; min-height: 38px; cursor: pointer; }
 .o { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 16px; margin-top: 12px; }
 .o label { display: block; font-size: 14px; color: var(--ink2); }
@@ -40,7 +40,7 @@ button:disabled { opacity: .5; cursor: default; }
 .y select { width: 100%; }
 .y .sub { margin-top: 4px; overflow-wrap: anywhere; }
 .gy { margin-top: 10px; }
-.gy > p { background: var(--page); border-radius: 6px; padding: 8px 12px; margin: 0 0 8px; }
+.gy > p, .gyd { background: var(--page); border-radius: 6px; padding: 8px 12px; margin: 0 0 8px; }
 .cot { display: inline-block; width: 45%; height: 8px; margin-right: 8px; border-radius: 4px; background: var(--grid); overflow: hidden; }
 .cot i { display: block; height: 100%; background: var(--c1); }
 #tienDoCh td:first-child { width: 48%; } #tienDoCh td { white-space: nowrap; } #tienDoCh .lk { white-space: normal; text-align: left; }
@@ -49,6 +49,9 @@ button:disabled { opacity: .5; cursor: default; }
 #gio { font-variant-numeric: tabular-nums; } #gio.gap { color: var(--bad); font-weight: 600; }
 .loi { color: var(--bad); overflow-wrap: anywhere; }
 .thanh { position: sticky; bottom: 0; background: var(--surface); border: 1px solid var(--axis); border-radius: 10px; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.tkd { margin: 8px 0; font-size: 14px; }
+.tkd div, .tkc { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 6px; font-size: 14px; }
+.lc .vi { margin-top: 2px; }
 #kq .to { font-size: 40px; font-weight: 700; line-height: 1.2; }
 </style>
 </head>
@@ -180,14 +183,15 @@ function hienTienTrinh() {
   $('daRa').hidden = !coSu;
   $('daRa').firstElementChild.textContent = `Bạn đã làm ${xong}/${cong(tk.map(t => t.tong))} câu. Câu đã làm đạt sẽ ít được ra lại.`;
   $('oTienDo').hidden = !xong;
-  $('tienDoCh').innerHTML = tk.map(t => `<tr><td><button type="button" class="lk" data-luyen="${t.ch}">${t.ch}. ${t.ten}</button></td><td>${t.tiLe === null ? '–' : `<span class="cot"><i style="width:${t.tiLe * 100}%"></i></span><span class="pt">${Math.round(t.tiLe * 100)}%</span>`}</td><td>${t.lam}/${t.tong}</td></tr>`).join('');
+  $('tienDoCh').innerHTML = tk.map(t => `<tr><td><button type="button" class="lk" data-luyen="${t.ch}">${t.ch}. ${hd(t.ten)}</button></td><td>${t.tiLe === null ? '–' : `<span class="cot"><i style="width:${t.tiLe * 100}%"></i></span><span class="pt">${Math.round(t.tiLe * 100)}%</span>`}</td><td>${t.lam}/${t.tong}</td></tr>`).join('');
   $('nutYeu').innerHTML = yeu ? `<button type="button" data-luyen="${yeu.ch}">Luyện ${goich} yếu nhất: ${goich} ${yeu.ch}</button>` : '';
   $('oSai').hidden = !(tn.length + tl.length);
   $('nutSai').innerHTML = (tn.length ? `<button type="button" data-sai="10">Luyện ${Math.min(10, tn.length)}/${tn.length} câu trắc nghiệm</button>` : '')
     + (tl.length ? `<button type="button" data-sai="2" data-tl="1">Luyện ${Math.min(2, tl.length)}/${tl.length} câu tự luận</button>` : '');
-  $('dsSai').innerHTML = [...tn, ...tl].map(id => { const c = theoId[id]; return `<li>${dep(c.q)} <span class="sub">${tenNguon(c)} · cần đạt thêm ${conNo(id)} lần</span></li>`; }).join('');
+  $('dsSai').innerHTML = [...tn, ...tl].map(id => { const c = theoId[id]; return `<li>${sn(c.q, c.en?.q)} <span class="sub lien">${tenNguon(c)} · cần đạt thêm ${conNo(id)} lần</span></li>`; }).join('');
 }
-const tenNguon = c => c.loai === 'de' ? `Đề thi thử ${c.c}` : c.loai === 'bc' ? BOI_CANH[c.c - 1].ten : `${goiCh} ${c.c}`;
+const tenBC = n => hai(BOI_CANH[n - 1].ten, MON.songNgu && CAU_EN['bc' + n].t);
+const tenNguon = c => c.loai === 'de' ? `Đề thi thử ${c.c}` : c.loai === 'bc' ? tenBC(c.c) : `${goiCh} ${c.c}`;
 
 function hienChon() {
   hienTienTrinh();
@@ -199,33 +203,53 @@ function hienChon() {
 
 const tenLoai = c => laTL(c) ? 'Tự luận' : c.loai === 'ds' ? 'Đúng hay sai' : 'Trắc nghiệm';
 // Bối cảnh mở sẵn ở câu đầu, các câu sau bấm để xem lại
-const boiCanh = (c, i) => c.bc ? `<details class="bc" ${i ? '' : 'open'}><summary>Bối cảnh và số liệu</summary><p>${dep(c.bc)}</p></details>` : '';
-const nhan = (id, i) => { const c = theoId[id]; return `Câu ${i + 1}. ${tenLoai(c)}${c.loai === 'de' || c.loai === 'bc' ? '' : ` · ${goiCh} ${c.c}: ${CHUONG[c.c]}`} · ${so(toiDa(id))} điểm${bai.nop ? daGoi(id) : ''}`; };
+const boiCanh = (c, i) => c.bc ? `<details class="bc" ${i ? '' : 'open'}><summary>Bối cảnh và số liệu</summary><p>${sn(c.bc, c.en?.bc)}</p></details>` : '';
+const nhan = (id, i) => { const c = theoId[id]; return `Câu ${i + 1}. ${tenLoai(c)}${c.loai === 'de' || c.loai === 'bc' ? '' : ` · ${goiCh} ${c.c}: ${hd(CHUONG[c.c])}`} · ${so(toiDa(id))} điểm${bai.nop ? daGoi(id) : ''}`; };
 const daGoi = id => { const g = bai.goi[id]; return !g ? '' : g === 2 ? ' · đã xem đáp án' : g === 1 ? ' · đã dùng gợi ý' : ` · đã dùng ${g.length} gợi ý`; };
 // Đề thi thử và bài theo bối cảnh trộn nhiều chương nên không có link lý thuyết
 const docThem = c => (c.mp ? ` <a href="${c.mp}">Xem mô phỏng</a>` : '') + (['tn', 'ds', 'tl'].includes(c.loai) ? ` <button type="button" class="lk" data-den="cc-lt" data-ch="${c.c}">Đọc lý thuyết ${goich} ${c.c}</button>` : '');
+
+/* ---------- Từ khoá tiếng Anh ----------
+   Dưới đề: từ khoá có trong đề. Khi xem đáp án thì thêm từ khoá nên có trong câu trả lời. Đề khoá gợi ý thì chỉ hiện sau khi nộp. */
+function tuDe(c) {
+  if (!c.en || (bai.khoa && !bai.nop)) return '';
+  const de = layTu(c.en.q), tl = bai.nop && c.en.e ? layTu(c.en.e).filter(t => !de.includes(t)) : [];
+  return `<details class="tkd" ${NGU === 'hai' ? 'open' : ''}><summary>Từ khoá</summary><div>${veTu([...de, ...tl])}</div></details>`;
+}
+// Từ khoá của một ý tự luận; có bài viết thì đánh dấu những từ đã dùng
+const gonTu = s => ' ' + s.toLowerCase().replace(/[^a-z0-9_]+/g, ' ') + ' ';
+function tuY(c, k, lam = '') {
+  const ds = c.en ? layTu(c.en.y[k]) : [], bv = gonTu(lam);
+  return ds.length ? `<div class="tkc">${veTu(ds, t => [t.en, ...t.khac].some(w => { const g = gonTu(w).trim(); return /[a-z]/.test(g) && (bv.includes(` ${g} `) || bv.includes(` ${g}s `) || bv.includes(` ${g.replace(/y$/, 'ies')} `)); }))}</div>` : '';
+}
 
 /* ---------- Gợi ý ---------- */
 const khungGoiY = id => bai.khoa ? '' : `<div class="gy" id="g-${id}" role="status">${goiY(id)}</div>`;
 function goiY(id) {
   const c = theoId[id], g = bai.goi[id], doan = GOI_Y[id];
   const nut = chu => `<button type="button" data-goi="${id}">${chu}</button>`;
-  if (laTL(c)) return (g || []).map(k => `<p><b>${/^[AB]\. /.test(c.y[k].t) ? `Phần ${c.y[k].t[0]}, ý` : 'Ý'} ${k + 1}/${c.y.length}.</b> ${dep(doan[k])}</p>`).join('')
+  if (laTL(c)) return (g || []).map(k => `<div class="gyd"><b>${/^[AB]\. /.test(c.y[k].t) ? `Phần ${c.y[k].t[0]}, ý` : 'Ý'} ${k + 1}/${c.y.length}.</b> ${sn(doan[k], c.en?.g[k])}${tuY(c, k)}</div>`).join('')
     + (g?.length === c.y.length ? `<span class="sub">Đã gợi ý hết các ý.</span>${docThem(c)}` : nut(g ? 'Gợi ý tiếp' : 'Gợi ý') + (g ? docThem(c) : ''));
   if (!g) return nut('Gợi ý');
-  return `<p><b>Kiến thức cần dùng.</b> ${dep(doan[0])}</p>` + (g === 1 ? nut('Xem đáp án') + docThem(c)
-    : `<p><b>Đáp án: ${c.loai === 'ds' ? '' : 'ABCD'[bai.tt[id].indexOf(c.dung)] + '. '}${dep(c.o[c.dung])}.</b> ${dep(c.e)}</p>${docThem(c)}`);
+  return `<p><b>Kiến thức cần dùng.</b> ${sn(doan[0], c.en?.g[0])}</p>` + (g === 1 ? nut('Xem đáp án') + docThem(c)
+    : `<p><b>Đáp án: ${c.loai === 'ds' ? '' : 'ABCD'[bai.tt[id].indexOf(c.dung)] + '. '}<span class="lien">${sn(c.o[c.dung], c.en?.o[c.dung])}</span>.</b> ${sn(c.e, c.en?.e)}</p>${docThem(c)}`);
 }
 // Tách chữ và số, bỏ dấu để bài gõ thiếu dấu vẫn so được
 const tach = s => new Set(s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/(\d)\.(?=\d)/g, '$1,').replace(/(\d)[ \u00a0](?=\d{3}(?!\d))/g, '$1').match(/[a-z]+|\d+(?:,\d+)?/g));
 let hiem; // số ý trong cả ngân hàng có chứa từng chữ
 function doHiem(tu) {
-  if (!hiem) { hiem = {}; for (const c of CAU) for (const y of c.y || []) for (const w of tach(y.t)) hiem[w] = (hiem[w] || 0) + 1; }
+  if (!hiem) { hiem = {}; for (const c of CAU) for (const s of (c.y || []).flatMap((y, k) => [y.t, ...(c.en ? [c.en.y[k]] : [])])) for (const w of tach(s)) hiem[w] = (hiem[w] || 0) + 1; }
   return Math.log(700 / hiem[tu]);
 }
 // Đoán ý đang viết: so câu ở chỗ con trỏ với đáp án từng ý. Câu đó đã xong, hoặc vừa xuống dòng, thì lấy ý kế tiếp chưa viết
 function chonY(id, bv, tro) {
-  const ys = theoId[id].y.map(y => tach(y.t.replace(/^[AB]\. /, ''))), con = ys.map((_, k) => k).filter(k => !(bai.goi[id] || []).includes(k));
+  const c = theoId[id], tachY = ds => ds.map(s => tach(s.replace(/^[AB]\. /, '')));
+  let ys = tachY(c.y.map(y => y.t));
+  if (c.en) { // bài viết bằng tiếng nào thì so với đáp án tiếng đó; chưa viết gì thì coi như tiếng Anh
+    const en = tachY(c.en.y), viet = [...tach(bv)], dem = ds => viet.filter(w => ds.some(y => y.has(w))).length;
+    if (dem(en) >= dem(ys)) ys = en;
+  }
+  const con = ys.map((_, k) => k).filter(k => !(bai.goi[id] || []).includes(k));
   const nang = w => doHiem(w) * Math.log((ys.length + 1) / ys.filter(y => y.has(w)).length); // chữ có ở mọi ý thì gần như không tính
   const khop = (s, y) => { const t = tach(s); let chung = 0, het = 0; for (const w of y) { het += nang(w); if (t.has(w)) chung += nang(w); } return [chung, het]; };
   const xong = ys.map(y => { const [a, b] = khop(bv, y); return a / b >= .5; });
@@ -244,25 +268,25 @@ function xinGoiY(id) {
 
 function theCau(id, i) {
   const c = theoId[id], n = bai.nop;
-  if (laTL(c)) return n ? theTuLuan(id, i) : `<div class="panel" id="c-${id}"><p class="sub">${nhan(id, i)}</p>${boiCanh(c, i)}<label class="q" style="display:block" for="t-${id}">${dep(c.q)}</label><textarea id="t-${id}" data-tl="${id}" placeholder="${MON.viDu || 'Viết 3 đến 5 ý. Công thức gõ bằng chữ thường, ví dụ 10log10(4) = 6 dB.'}">${esc(bai.lam[id] || '')}</textarea>${khungGoiY(id)}</div>`;
+  if (laTL(c)) return n ? theTuLuan(id, i) : `<div class="panel" id="c-${id}"><p class="sub lien">${nhan(id, i)}</p>${boiCanh(c, i)}<label class="q" style="display:block" for="t-${id}">${sn(c.q, c.en?.q)}</label>${tuDe(c)}<textarea id="t-${id}" data-tl="${id}" placeholder="${MON.viDu || 'Viết 3 đến 5 ý. Công thức gõ bằng chữ thường, ví dụ 10log10(4) = 6 dB.'}">${esc(bai.lam[id] || '')}</textarea>${khungGoiY(id)}</div>`;
   const chon = bai.lam[id];
   const lc = bai.tt[id].map((k, j) => {
     const lop = !n ? '' : k === c.dung ? 'dung' : k === chon ? 'sai' : '';
     const them = !n ? '' : k === c.dung ? (k === chon ? ' ✓ bạn chọn đúng' : ' ← đáp án đúng') : k === chon ? ' ✗ bạn chọn' : '';
-    return `<label class="${lop}"><input type="radio" name="r-${id}" value="${k}" data-tn="${id}" ${k === chon ? 'checked' : ''} ${n ? 'disabled' : ''}><span>${c.loai === 'ds' ? '' : 'ABCD'[j] + '. '}${dep(c.o[k])}<span class="sub">${them}</span></span></label>`;
+    return `<label class="${lop}"><input type="radio" name="r-${id}" value="${k}" data-tn="${id}" ${k === chon ? 'checked' : ''} ${n ? 'disabled' : ''}><span>${c.loai === 'ds' ? '' : 'ABCD'[j] + '. '}${sn(c.o[k], c.en?.o[k])}<span class="sub">${them}</span></span></label>`;
   }).join('');
-  const giai = n ? `<p class="giai">${chon === undefined ? '<b>Bạn bỏ trống câu này.</b> ' : ''}${dep(c.e)}${docThem(c)}</p>` : khungGoiY(id);
-  return `<div class="panel ${n ? 'da' : ''}" id="c-${id}"><p class="sub">${nhan(id, i)}</p>${boiCanh(c, i)}<fieldset><legend class="q">${dep(c.q)}</legend><div class="lc">${lc}</div></fieldset>${giai}</div>`;
+  const giai = n ? `<p class="giai">${chon === undefined ? '<b>Bạn bỏ trống câu này.</b> ' : ''}${sn(c.e, c.en?.e)}${docThem(c)}</p>` : khungGoiY(id);
+  return `<div class="panel ${n ? 'da' : ''}" id="c-${id}"><p class="sub lien">${nhan(id, i)}</p>${boiCanh(c, i)}<fieldset><legend class="q">${sn(c.q, c.en?.q)}</legend>${tuDe(c)}<div class="lc">${lc}</div></fieldset>${giai}</div>`;
 }
 
 const dangCham = new Set(), loiCham = {};
 function theTuLuan(id, i) {
   const c = theoId[id], lam = (bai.lam[id] || '').trim(), nx = bai.nx[id], d = diemCau(id), dang = dangCham.has(id);
   const buoc = m => Array.from({ length: m * 4 + 1 }, (_, k) => k / 4);
-  return `<div class="panel" id="c-${id}"><p class="sub">${nhan(id, i)}</p>${boiCanh(c, i)}<p class="q">${dep(c.q)}</p>
+  return `<div class="panel" id="c-${id}"><p class="sub lien">${nhan(id, i)}</p>${boiCanh(c, i)}<p class="q">${sn(c.q, c.en?.q)}</p>${tuDe(c)}
     <p class="sub">Bài làm của bạn</p><div class="lam">${lam ? esc(lam) : '<span class="sub">Bỏ trống</span>'}</div>
     <p><b>${d === null ? 'Chưa chấm' : `${so(d)}/${so(toiDa(id))} điểm`}</b> <span class="sub">${nx ? 'AI chấm có thể nhầm, bạn sửa được điểm từng ý bên dưới.' : lam ? 'So bài làm với đáp án rồi chọn điểm cho từng ý, hoặc để AI chấm.' : ''}</span></p>
-    ${c.y.map((y, k) => `<div class="y"><div><select data-y="${id}" data-k="${k}" aria-label="Điểm ý ${k + 1}" ${dang ? 'disabled' : ''}><option value="">?/${so(y.d)}</option>${buoc(y.d).map(v => `<option value="${v}" ${bai.diem[id][k] === v ? 'selected' : ''}>${so(v)}/${so(y.d)}</option>`).join('')}</select></div><div>${dep(y.t)}${nx?.y[k] ? `<div class="sub"><b>AI:</b> ${esc(nx.y[k])}</div>` : ''}</div></div>`).join('')}
+    ${c.y.map((y, k) => `<div class="y"><div><select data-y="${id}" data-k="${k}" aria-label="Điểm ý ${k + 1}" ${dang ? 'disabled' : ''}><option value="">?/${so(y.d)}</option>${buoc(y.d).map(v => `<option value="${v}" ${bai.diem[id][k] === v ? 'selected' : ''}>${so(v)}/${so(y.d)}</option>`).join('')}</select></div><div>${sn(y.t, c.en?.y[k])}${tuY(c, k, lam)}${nx?.y[k] ? `<div class="sub"><b>AI:</b> ${esc(nx.y[k])}</div>` : ''}</div></div>`).join('')}
     ${nx?.chung ? `<p class="giai"><b>Nhận xét của AI:</b> ${esc(nx.chung)}</p>` : ''}
     ${loiCham[id] ? `<p class="loi" role="alert">${esc(loiCham[id])}</p>` : ''}
     ${lam || docThem(c) ? `<div class="nut">${lam ? `<button type="button" data-cham="${id}" ${dang ? 'disabled' : ''}>${dang ? 'Đang chấm…' : nx ? 'Chấm lại bằng AI' : 'Chấm bằng AI'}</button>` : ''}${docThem(c)}</div>` : ''}</div>`;
@@ -365,7 +389,7 @@ $('bai').addEventListener('click', e => {
 
 const oChuong = () => [...document.querySelectorAll('#chuong input')];
 const chuongDau = +new URLSearchParams(location.search).get('c');
-$('chuong').innerHTML = Object.entries(CHUONG).map(([k, t]) => `<label><input type="checkbox" value="${k}" ${!CHUONG[chuongDau] || +k === chuongDau ? 'checked' : ''}><span>${k}. ${t}</span></label>`).join('');
+$('chuong').innerHTML = Object.entries(CHUONG).map(([k, t]) => `<label><input type="checkbox" value="${k}" ${!CHUONG[chuongDau] || +k === chuongDau ? 'checked' : ''}><span>${k}. ${hd(t)}</span></label>`).join('');
 const hienHet = () => { $('het').textContent = oChuong().some(o => o.checked) ? 'Bỏ chọn hết' : 'Chọn tất cả'; };
 $('chuong').onchange = hienHet;
 $('het').onclick = () => { const bat = !oChuong().some(o => o.checked); oChuong().forEach(o => o.checked = bat); hienHet(); };
@@ -378,13 +402,13 @@ $('batDau').onclick = () => {
 $('lamTiep').onclick = hienBai;
 $('xoaRa').onclick = () => { if (confirm(doiChu('Xoá toàn bộ lịch sử làm câu hỏi, gồm cả “Câu cần ôn lại” và “Tiến độ theo chương”?'))) { xoaLichSu(); hienTienTrinh(); } };
 $('chon').addEventListener('click', e => {
-  const { luyen, sai, tl } = e.target.dataset;
+  const { luyen, sai, tl } = (e.target.closest('button') || e.target).dataset;
   if (luyen) { oChuong().forEach(o => o.checked = o.value === luyen); hienHet(); $('batDau').click(); }
   if (sai) taoBai(tron(soSai(!!tl).slice(0, +sai)));
 });
 $('deThi').innerHTML = DE_THI.map((_, i) => `<button type="button" data-de="${i + 1}">Làm đề ${i + 1}</button>`).join('');
-$('boiCanh').innerHTML = BOI_CANH.map((b, i) => `<button type="button" data-bc="${i + 1}">${b.ten}</button>`).join('');
-$('boiCanh').onclick = e => { const n = +e.target.dataset.bc; if (n) taoBai(CAU.filter(c => c.loai === 'bc' && c.c === n).map(c => c.id)); };
+$('boiCanh').innerHTML = BOI_CANH.map((b, i) => `<button type="button" data-bc="${i + 1}"><span class="lien">${tenBC(i + 1)}</span></button>`).join('');
+$('boiCanh').onclick = e => { const n = +e.target.closest('[data-bc]')?.dataset.bc; if (n) taoBai(CAU.filter(c => c.loai === 'bc' && c.c === n).map(c => c.id)); };
 $('deThi').onclick = e => { const n = +e.target.dataset.de; if (n) taoBai(CAU.filter(c => c.loai === 'de' && c.c === n).map(c => c.id), { ...($('bamGio').checked && { han: Date.now() + 90 * 60000 }), ...($('khoaGoi').checked && { khoa: true }) }); };
 
 // Tải lại trang giữa chừng thì mở đúng bài đang dở; đi từ trang mô phỏng sang thì mở phần chọn chương

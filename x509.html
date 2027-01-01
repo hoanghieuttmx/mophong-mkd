@@ -13,18 +13,18 @@
 </head>
 <body>
 <main>
-<h1>Chuỗi chứng thực</h1>
-<p class="sub">Mỗi người chỉ tin sẵn CA đã cấp chứng chỉ cho mình. Chọn hai người và xem chuỗi dẫn tới người kia, rồi thử làm hỏng một mắt xích.</p>
+<h1><span class="en" lang="en">Certification path</span><span class="vi">Chuỗi chứng thực</span></h1>
+<p class="sub"><span class="en" lang="en">Each user trusts only the CA that issued their own certificate. Choose two users, see the path that leads to the other one, then try breaking a link.</span><span class="vi">Mỗi người chỉ tin sẵn CA đã cấp chứng chỉ cho mình. Chọn hai người và xem chuỗi dẫn tới người kia, rồi thử làm hỏng một mắt xích.</span></p>
 <div class="controls" id="controls"></div>
 <div class="cols">
 <div class="panel"><svg id="cay" viewBox="0 0 520 400" role="img" aria-label="Cây các CA"></svg>
-<div class="legend"><span><i style="background:var(--c1)"></i>Chuỗi đang dùng</span><span><i style="background:var(--bad)"></i>Chứng chỉ hỏng</span></div></div>
+<div class="legend"><span><i style="background:var(--c1)"></i><span class="lien"><span class="en" lang="en">Path in use</span><span class="vi">Chuỗi đang dùng</span></span></span><span><i style="background:var(--bad)"></i><span class="lien"><span class="en" lang="en">Invalid certificate</span><span class="vi">Chứng chỉ hỏng</span></span></span></div></div>
 <div class="panel" role="status"><h2 id="tieu"></h2><p id="ket"></p><ol id="chuoi"></ol></div>
 </div>
 <div class="panel note"><h2>Ghi nhớ</h2><ul>
-<li>X&lt;&lt;W&gt;&gt; là chứng chỉ của W do X cấp. Có khoá công khai của X thì kiểm tra được và lấy ra khoá công khai của W.</li>
-<li>Đi ngược lên tổ tiên chung gần nhất, rồi đi xuống. Chữ sau của mắt xích trước là chữ trước của mắt xích sau.</li>
-<li>Chuỗi chỉ mạnh bằng mắt xích yếu nhất: một chứng chỉ hỏng là cả chuỗi không dùng được.</li></ul></div>
+<li><span class="en" lang="en">X&lt;&lt;W&gt;&gt; is the certificate of W issued by X. With the public key of X you can verify it and obtain the public key of W.</span><span class="vi">X&lt;&lt;W&gt;&gt; là chứng chỉ của W do X cấp. Có khoá công khai của X thì kiểm tra được và lấy ra khoá công khai của W.</span></li>
+<li><span class="en" lang="en">Go up to the nearest common ancestor, then down. The second letter of one link is the first letter of the next.</span><span class="vi">Đi ngược lên tổ tiên chung gần nhất, rồi đi xuống. Chữ sau của mắt xích trước là chữ trước của mắt xích sau.</span></li>
+<li><span class="en" lang="en">A path is only as strong as its weakest link: one invalid certificate makes the whole path unusable.</span><span class="vi">Chuỗi chỉ mạnh bằng mắt xích yếu nhất: một chứng chỉ hỏng là cả chuỗi không dùng được.</span></li></ul></div>
 </main>
 <script src="chung.js"></script>
 <script>
@@ -48,22 +48,23 @@ function render() {
     return line(...a, ...b, c === hong ? 'stroke="var(--bad)" stroke-width="3" stroke-dasharray="3 6"' : dung(c) ? 'stroke="var(--c1)" stroke-width="4"' : 'stroke="var(--axis)" stroke-width="1.5"'); }).join('')
     + Object.entries(NUT).map(([n, [x, y]]) => { const ng = !!CHA[n], sang = d?.includes(n) || n === tu;
       return (ng ? `<rect x="${x - 20}" y="${y - 18}" width="40" height="36" rx="6"` : `<circle cx="${x}" cy="${y}" r="20"`) + ` fill="var(--surface)" stroke="var(${sang ? '--c1' : '--axis'})" stroke-width="${sang ? 3 : 1.5}"/>` + text(x, y + 5, n, 'text-anchor="middle" class="v"'); }).join('')
-    + text(310, 30, 'Hình tròn: CA') + text(310, 50, 'Hình vuông: người dùng');
-  $('tieu').textContent = `${tu} kiểm tra chứng chỉ của ${den}`;
-  if (tu === den) { $('ket').textContent = 'Hãy chọn hai người khác nhau.'; $('chuoi').innerHTML = ''; return; }
-  if (!d) { $('ket').textContent = `Không lập được chuỗi. Chứng chỉ giữa ${hong[0]} và ${hong[1]} hỏng mà không có đường khác, nên ${tu} không thể tin khoá công khai của ${den}.`; $('chuoi').innerHTML = ''; return; }
+    + text(310, 30, svgHai('Hình tròn: CA @@ Circle: CA')) + text(310, 50, svgHai('Hình vuông: người dùng @@ Square: user'));
+  $('tieu').innerHTML = hd(`${tu} kiểm tra chứng chỉ của ${den} @@ ${tu} verifies the certificate of ${den}`);
+  if (tu === den) { $('ket').innerHTML = hd('Hãy chọn hai người khác nhau. @@ Choose two different users.'); $('chuoi').innerHTML = ''; return; }
+  if (!d) { $('ket').innerHTML = hd(`Không lập được chuỗi. Chứng chỉ giữa ${hong[0]} và ${hong[1]} hỏng mà không có đường khác, nên ${tu} không thể tin khoá công khai của ${den}. @@ No path exists. The certificate between ${hong[0]} and ${hong[1]} is invalid and there is no other way, so ${tu} cannot trust the public key of ${den}.`); $('chuoi').innerHTML = ''; return; }
   const cc = d.slice(1).map((n, i) => [d[i], n]);
-  $('ket').innerHTML = `Chuỗi: <b>${cc.map(([a, b]) => esc(`${a}<<${b}>>`)).join(' ')}</b>`;
-  $('chuoi').innerHTML = cc.map(([a, b], i) => `<li><b>${esc(`${a}<<${b}>>`)}</b><br>${i ? `Dùng khoá của ${a} vừa lấy được` : `${tu} tin sẵn ${a}, dùng khoá công khai của ${a}`} để kiểm tra chữ ký, lấy được khoá công khai của ${b}${b === den ? ', đáng tin' : ''}.</li>`).join('');
+  $('ket').innerHTML = `<span class="lien">${hd('Chuỗi @@ Path')}</span>: <b>${cc.map(([a, b]) => esc(`${a}<<${b}>>`)).join(' ')}</b>`;
+  $('chuoi').innerHTML = cc.map(([a, b], i) => `<li><b>${esc(`${a}<<${b}>>`)}</b><br>${hai(`${i ? `Dùng khoá của ${a} vừa lấy được` : `${tu} tin sẵn ${a}, dùng khoá công khai của ${a}`} để kiểm tra chữ ký, lấy được khoá công khai của ${b}${b === den ? ', đáng tin' : ''}.`,
+    `${i ? `Use the key of ${a} just obtained` : `${tu} trusts ${a}: use the public key of ${a}`} to verify the signature and obtain ${b === den ? 'a trusted copy of ' : ''}the public key of ${b}.`)}</li>`).join('');
 }
 const nguoi = ['A', 'B', 'C'].map(n => [n, n]);
 controls(state, [
-  { k: 'tu', label: 'Người kiểm tra', options: nguoi }, { k: 'den', label: 'Chủ chứng chỉ', options: nguoi },
-  { k: 'cheo', label: 'X và Z chứng nhận chéo', options: [[0, 'Không'], [1, 'Có']] },
-  { k: 'hong', label: 'Chứng chỉ hỏng', options: [['0', 'Không có'], ['WX', 'giữa W và X'], ['VW', 'giữa V và W'], ['VY', 'giữa V và Y'], ['YZ', 'giữa Y và Z'], ['XZ', 'giữa X và Z (chéo)']] }
+  { k: 'tu', label: 'Người kiểm tra @@ Verifier', options: nguoi }, { k: 'den', label: 'Chủ chứng chỉ @@ Certificate owner', options: nguoi },
+  { k: 'cheo', label: 'X và Z chứng nhận chéo @@ Cross-certificate X–Z', options: [[0, 'Không @@ No'], [1, 'Có @@ Yes']] },
+  { k: 'hong', label: 'Chứng chỉ hỏng @@ Invalid certificate', options: [['0', 'Không có @@ None'], ['WX', 'giữa W và X @@ between W and X'], ['VW', 'giữa V và W @@ between V and W'], ['VY', 'giữa V và Y @@ between V and Y'], ['YZ', 'giữa Y và Z @@ between Y and Z'], ['XZ', 'giữa X và Z (chéo) @@ between X and Z (cross)']] }
 ], render, [
-  ['B kiểm tra A', { tu: 'B', den: 'A', cheo: 0, hong: '0' }], ['Cùng một CA', { tu: 'A', den: 'C', cheo: 0, hong: '0' }],
-  ['Đường tắt nhờ chứng nhận chéo', { tu: 'A', den: 'B', cheo: 1, hong: '0' }], ['Hỏng giữa V và Y', { tu: 'A', den: 'B', cheo: 0, hong: 'VY' }]
+  ['B kiểm tra A @@ B verifies A', { tu: 'B', den: 'A', cheo: 0, hong: '0' }], ['Cùng một CA @@ Same CA', { tu: 'A', den: 'C', cheo: 0, hong: '0' }],
+  ['Đường tắt nhờ chứng nhận chéo @@ Shortcut with a cross-certificate', { tu: 'A', den: 'B', cheo: 1, hong: '0' }], ['Hỏng giữa V và Y @@ Invalid between V and Y', { tu: 'A', den: 'B', cheo: 0, hong: 'VY' }]
 ]);
 </script>
 </body>
